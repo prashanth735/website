@@ -24,32 +24,28 @@ export const statement = {
   ],
 };
 
-/** One order in eight steps. `places` are real spots in campus-wide.jpg (1400 x 608). */
+/** One order, told by the live scene in three chapters. `at` is where each step begins along the scroll, from 0 to 1. */
 export const story = {
   title: 'Follow one order through the whole operation.',
   body: 'Every step already leaves a trace in one of your systems. Put those traces together and the next problem becomes visible, along with the way around it.',
-  /** What the software shows over the film: an example shipment, followed from start to finish. */
-  film: {
-    tag: [
-      ['Order', 'Promised 10:30'], ['Loading', 'Ready to leave'], ['Carrier', 'Route set'], ['Live position', 'ETA 10:28'],
-      ['One order', 'Four systems'], ['ETA', '10:28'], ['ETA 10:52', 'Comparing plans'], ['Dock 4', 'Booked 11:00'],
-    ],
-    door: ['Warehouse', 'Stock and picking checked'], route: 'Planned route',
-    systems: [['ERP', 'Promised 10:30'], ['Warehouse', 'Dock 2 at 10:30'], ['Transport', 'Carrier and route'], ['GPS', 'On the highway']],
-    dock: ['Dock 2', 'Booked 10:30', '3 trucks waiting'], late: '22 min late', free: ['Dock 4', 'Free at 11:00', 'Booked 11:00'],
-    ask: 'Waiting for your approval', approved: 'Approved by your team',
-    done: ['Dock slot moved to 11:00', 'Carrier told', 'Shipment updated', 'Customer message ready'],
-  },
+  chapters: ['GPS tracking', 'Predictive intelligence', 'AI-powered operations'],
   steps: [
-    { short: 'ERP', name: 'The order starts in ERP', text: 'What was promised, to whom and by when. Every other system is working toward this date.' },
-    { short: 'Warehouse', name: 'The warehouse gets it ready', text: 'Stock, picking and dock times show what can really ship today, not only what the plan says.' },
-    { short: 'Transport', name: 'Transport takes the load', text: 'Carrier, route and cost come from the transportation management system, tied to the same order.' },
-    { short: 'GPS visibility', name: 'GPS shows where it is', text: 'Live shipment position against the plan, so nobody has to call the driver to find out.' },
-    { short: 'AI intelligence', name: 'AI reads it all as one picture', text: 'Four systems, one operation. The AI understands how a change in one place affects the others.' },
-    { short: 'Prediction', name: 'It sees the delay before you do', text: 'The load will miss its dock time. Your team learns this while it is still on the road.' },
-    { short: 'Optimization', name: 'It works out a better plan', text: 'Routes, docks, stock and delivery promises are weighed together to find an option you can run.' },
-    { short: 'Automated action', name: 'The follow-up takes care of itself', text: 'With your approval, the dock slot moves, the carrier is told and the customer hears it from you first.' },
+    { chapter: 0, at: 0, name: 'GPS shows where it is', text: 'Live shipment position against the plan, so nobody has to call the driver to find out.' },
+    { chapter: 0, at: 0.17, name: 'And where it has to be', text: 'Route, destination and dock appointment in the same picture. For now, they still agree.' },
+    { chapter: 1, at: 0.31, name: 'It sees the delay before you do', text: 'The load will miss its dock time. Your team learns this while it is still on the road.' },
+    { chapter: 1, at: 0.44, name: 'It knows the reason', text: 'Dock 2 is still unloading and three trucks are waiting. The new arrival time comes from what is happening there now.' },
+    { chapter: 2, at: 0.57, name: 'It works out a better plan', text: 'Dock 4 is free at 11:00. The change is prepared, and nothing moves until your team approves it.' },
+    { chapter: 2, at: 0.695, name: 'The follow-up takes care of itself', text: 'With your approval, the dock slot moves, the carrier is told, the shipment is updated and the customer hears it from you first.' },
+    { chapter: 2, at: 0.87, name: 'The dock is ready when the truck is', text: 'It goes straight to dock 4. No queue at the door, and no round of phone calls.' },
   ],
+  /** Short labels in the scene. The shipment is an example. */
+  scene: {
+    truck: [['Live position', 'On route'], ['ETA', '10:28'], ['ETA', '10:28'], ['ETA 10:52', '22 min late'], ['ETA 10:52', 'New slot proposed']],
+    site: ['Distribution center', 'Dock 2 at 10:30'], ghost: ['Predicted 10:52', 'No free dock'], queue: '3 trucks waiting',
+    dock2: ['Dock 2', 'Booked 10:30', 'Still unloading'], dock4: ['Dock 4', 'Free at 11:00', 'Booked 11:00'],
+    ask: 'Waiting for your approval', approved: 'Approved by your team', change: ['Dock 2, 10:30', 'Dock 4, 11:00'],
+    done: [['Carrier', 'New dock and time sent'], ['Shipment', 'Updated in every system'], ['Customer', 'Told about the new time']],
+  },
 };
 
 export const live = {

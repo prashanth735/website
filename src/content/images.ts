@@ -48,7 +48,7 @@ export const images = {
   aerial: { src: aerial, tone: '#4f4f51', focus: ['50% 60%', '62% 50%'], alt: 'Roads, rail, warehouses and a container port seen from the air at dusk.' },
   // Drawings are laid over these two in the photograph's own coordinates, so both must stay centred.
   campus: { src: campus, tone: '#5d636c', focus: ['50% 50%', '50% 50%'], alt: 'A highway curving past warehouses, a rail line and a container port at dusk.' },
-  shipmentDock: { src: shipmentDock, tone: '#6d6a66', focus: ['50% 50%', '62% 50%'], alt: 'A concrete mixer truck arriving at a loading bay with a free dock, while other trucks wait at the next docks.' },
+  shipmentDock: { src: shipmentDock, tone: '#5b5550', focus: ['50% 40%', '72% 40%'], alt: 'A container truck crosses the yard of a distribution center at dusk, on its way to a free dock.' },
   campusWide: { src: campusWide, tone: '#5d636c', focus: ['50% 50%', '50% 50%'], alt: 'A plant, warehouses, a freight train, trucks and a container port at dusk.' },
   harbour: { src: harbour, tone: '#706766', focus: ['58% 50%', '62% 50%'], alt: 'A container port with cranes and a ship alongside at dusk.' },
   port: { src: port, tone: '#53525c', focus: ['42% 60%', '40% 60%'], alt: 'Container trucks leave a port terminal as a gantry crane lifts a container.' },

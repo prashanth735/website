@@ -1,259 +1,161 @@
 ---
 /**
- * One shipment, followed from the yard to the dock in eight steps, as a single unbroken film.
- * Scrolling drives it: each step owns 4.5 seconds, scrolling on speeds the truck up to the next step, and staying put
- * lets the step carry on (it dissolves back to its own start), so the picture never freezes. Labels are ordinary
- * elements pinned to points in the scene; their positions were exported with the film (shipment-track.json).
- * Without scripts, with reduced motion or data saving, it is one finished picture with the eight steps beneath.
+ * One shipment, followed from the highway to the dock in three chapters, as a live 3D scene (src/scripts/world).
+ * Scrolling moves the story and one unbroken camera; the place itself keeps running, so the picture never freezes.
+ * Labels are ordinary elements pinned to points in the scene. The scene loads when the section comes near.
+ * Without scripts or WebGL, with reduced motion or data saving, it is one finished picture with the steps beneath.
  */
 import Art from '@/components/Art.astro';
 import { story as c } from '@/content/home';
-const f = c.film;
+const f = c.scene;
 ---
 <section class="story dark" id="story">
   <div class="wrap intro"><div class="open"><h2 class="h1" data-split>{c.title}</h2><p class="lead" data-reveal>{c.body}</p></div></div>
   <div class="track" data-story>
     <div class="view" data-view>
-      <div class="film" data-film>
-        <Art id="shipmentDock" ready sizes="100vw" />
-        <video class="top" muted playsinline preload="none" aria-hidden="true" tabindex="-1" poster="/media/shipment-first.jpg" data-wide="/media/shipment.mp4" data-small="/media/shipment-small.mp4"></video>
-        <video muted playsinline preload="none" aria-hidden="true" tabindex="-1" data-wide="/media/shipment.mp4" data-small="/media/shipment-small.mp4"></video>
-      </div>
+      <div class="film"><Art id="shipmentDock" ready sizes="100vw" /><canvas data-scene aria-hidden="true"></canvas></div>
       <div class="over" aria-hidden="true">
-        <svg class="lines">
-          {f.systems.map(() => <g data-link><path class="wire" /><path class="flow" pathLength="100" /></g>)}
-          <g data-risk><path class="risk" /></g>
-          <g data-task><path class="wire" /><path class="flow" pathLength="100" /></g>
-        </svg>
-        <div class="tag ship" data-pin="truck"><i></i><p><b data-name>{f.tag[0][0]}</b><span data-value>{f.tag[0][1]}</span></p></div>
-        <div class="tag" data-pin="door" data-in="1"><i></i><p><b>{f.door[0]}</b><span>{f.door[1]}</span></p></div>
-        <div class="tag small" data-pin="road" data-in="3"><i></i><p><span>{f.route}</span></p></div>
-        <div class="tag warm" data-pin="dock" data-in="5 6"><i></i><p><b>{f.dock[0]}</b><span>{f.dock[1]}</span><em>{f.dock[2]}</em></p></div>
-        <div class="tag good" data-pin="free" data-in="6 7"><i></i><p><b>{f.free[0]}</b><span data-free>{f.free[1]}</span></p></div>
-        <p class="late" data-late>{f.late}</p>
-        {f.systems.map(([name, text]) => <div class="sys" data-sys><b>{name}</b><span>{text}</span></div>)}
+        <div class="tag" data-pin="site" data-in="1 2"><i></i><p><b>{f.site[0]}</b><span>{f.site[1]}</span></p></div>
+        <div class="tag warm" data-pin="queue" data-in="3"><i></i><p><span>{f.queue}</span></p></div>
+        <div class="tag warm" data-pin="ghost" data-in="3"><i></i><p><b>{f.ghost[0]}</b><span>{f.ghost[1]}</span></p></div>
+        <div class="tag warm" data-pin="dock2" data-in="3 4"><i></i><p><b>{f.dock2[0]}</b><span>{f.dock2[1]}</span><em>{f.dock2[2]}</em></p></div>
+        <div class="tag good" data-pin="dock4" data-in="4 5 6"><i></i><p><b>{f.dock4[0]}</b><span data-free>{f.dock4[1]}</span></p></div>
+        {(['carrier', 'office', 'customer'] as const).map((k, i) => <div class="tag good sent" data-pin={k} data-sent={i}><i></i><p><b>{f.done[i][0]}</b><span>{f.done[i][1]}</span></p></div>)}
+        <div class="tag ship" data-pin="truck" data-in="0 1 2 3"><i></i><p><b data-name>{f.truck[0][0]}</b><span data-value>{f.truck[0][1]}</span></p></div>
         <div class="desk" data-desk>
           <p class="ask"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" /><path pathLength="1" d="m6 10.4 2.8 2.8L14.4 7" /></svg><span class="wait">{f.ask}</span><span class="yes">{f.approved}</span></p>
-          <div class="plan">
-            <div class="hours"><span>10:30</span><span>11:00</span></div>
-            {[1, 2, 3, 4].map((n) => <div class="row"><span>Dock {n}</span><i class={`busy b${n}`}></i></div>)}
-            <b class="slot"></b>
-          </div>
-          <ul>{f.done.map((d) => <li data-done><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" /><path pathLength="1" d="m6 10.4 2.8 2.8L14.4 7" /></svg>{d}</li>)}</ul>
+          <p class="change"><s>{f.change[0]}</s><svg viewBox="0 0 24 10"><path d="M1 5h20M17 1l4.5 4L17 9" /></svg><b>{f.change[1]}</b></p>
+          <ul>{f.done.map((d, i) => <li data-sent={i}>{d[0]}: {d[1].toLowerCase()}</li>)}</ul>
         </div>
       </div>
       <div class="wrap panel">
-        <ol>{c.steps.map((s, i) => <li class:list={['step', { on: i === 7 }]} data-step><h3 class="h1">{s.name}</h3><p>{s.text}</p></li>)}</ol>
-        <div class="rail" role="group" aria-label="Go to a step">{c.steps.map((s) => <button type="button" data-go><i aria-hidden="true"></i><span>{s.short}</span></button>)}</div>
+        <ol>{c.steps.map((s, i) => <li class:list={['step', { on: i === 0 }]} data-step><h3 class="h1">{s.name}</h3><p>{s.text}</p></li>)}</ol>
+        <div class="rail" role="group" aria-label="Go to a chapter">{c.chapters.map((s) => <button type="button" data-go><i aria-hidden="true"></i><span>{s}</span></button>)}</div>
       </div>
     </div>
   </div>
 </section>
 <script>
   import { gsap, ScrollTrigger, MOTION } from '@/scripts/gsap';
-  import track from '@/content/shipment-track.json';
   import { story } from '@/content/home';
-  type Point = [number, number];
-  const root = document.querySelector<HTMLElement>('[data-story]')!, view = root.querySelector<HTMLElement>('[data-view]')!, film = root.querySelector<HTMLElement>('[data-film]')!;
+  import type { Spot, World } from '@/scripts/world/stage';
+  const root = document.querySelector<HTMLElement>('[data-story]')!, view = root.querySelector<HTMLElement>('[data-view]')!;
   const one = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!, all = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
-  const videos = all<HTMLVideoElement>('video'), steps = all('[data-step]'), keys = all<HTMLButtonElement>('[data-go]');
-  const pins = all('[data-pin]').map((el) => ({ el, at: el.dataset.pin as keyof typeof track.pts, on: el.dataset.in?.split(' ').map(Number), w: 0 }));
-  const systems = all('[data-sys]'), links = all<SVGGElement>('[data-link]'), done = all('[data-done]');
-  const risk = one<SVGGElement>('[data-risk]'), task = one<SVGGElement>('[data-task]'), late = one('[data-late]'), desk = one('[data-desk]');
-  const name = one('[data-name]'), value = one('[data-value]'), free = one('[data-free]'), ship = one('.ship');
-  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  const SEG = 4.5, STEPS = 8, FADE = 0.8;
-  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+  const steps = all('[data-step]'), keys = all<HTMLButtonElement>('[data-go]'), sent = all('[data-sent]'), desk = one('[data-desk]'), ship = one('.ship'), name = one('[data-name]'), value = one('[data-value]'), free = one('[data-free]');
+  const pins = all('[data-pin]').map((el) => ({ el, box: el.querySelector('p')!, at: el.dataset.pin as Spot, on: el.dataset.in?.split(' ').map(Number), w: 0 }));
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const write = (el: Element, s: string) => { if (el.textContent !== s) el.textContent = s; };
+  const starts = story.steps.map((s) => s.at), chapters = story.chapters.map((_, i) => story.steps.findIndex((s) => s.chapter === i)), APPROVED = 0.705;
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  /** Is there a real graphics chip? A software renderer would crawl, so those visitors get the picture. */
+  const capable = () => { const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return !!gl; };
 
-  if (!saving) gsap.matchMedia().add({ go: `${MOTION} and (min-height: 520px)`, wide: '(min-width: 900px)' }, (ctx) => {
-    const { go: moving, wide } = ctx.conditions as { go: boolean; wide: boolean };
-    if (!moving) return;
+  if (!saving) gsap.matchMedia().add(`${MOTION} and (min-height: 520px)`, () => {
+    if (!capable()) return;
     root.classList.add('fly');
-    let live = 0, near = false, waiting = false, fade = 1, from = 0, step = -1, shown = -1, seen = 0, focus = 500, speed = 0, last = 0, vw = 0, vh = 0, fw = 0, fh = 0;
+    let world: World | null = null, asked = false, gone = false, near = false, shown = -1, now = -1, vw = 0, vh = 0, lit = false;
+    // A fresh canvas each time: one that has given up its context cannot draw again.
+    const old = one<HTMLCanvasElement>('[data-scene]'), canvas = old.cloneNode() as HTMLCanvasElement; old.replaceWith(canvas);
 
     const place = () => {
-      vw = view.clientWidth; vh = view.clientHeight;
-      const h = wide ? vh : vh * 0.72;
-      fw = Math.max(vw, (h * 16) / 9); fh = (fw * 9) / 16;
-      film.style.width = `${fw}px`; film.style.height = `${fh}px`;
-      pins.forEach((p) => { p.w = p.el.querySelector('p')!.offsetWidth; });
+      vw = view.clientWidth; vh = view.clientHeight; pins.forEach((p) => { p.w = p.box.offsetWidth; });
+      world?.resize(vw, vh, Math.min(devicePixelRatio || 1, vw < 900 ? 1.5 : 1.6));
     };
-    const point = (key: keyof typeof track.pts, t: number): Point => {
-      const list = track.pts[key] as Point[], k = clamp(t / track.step, 0, list.length - 1.001), i = Math.floor(k), u = k - i, a = list[i], b = list[i + 1];
-      return a[0] < -900 || b[0] < -900 ? [-999, -999] : [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    const load = async () => {
+      if (asked) return; asked = true;
+      try {
+        const { createWorld } = await import('@/scripts/world/stage'); if (gone) return;
+        const made = await createWorld(canvas, vw < 900 || matchMedia('(pointer: coarse)').matches);
+        if (gone) return made.dispose();
+        world = made; place();
+      } catch { world = null; }   // the picture stays, and the text still follows the scroll
     };
-    const load = () => videos.forEach((v) => { if (v.src) return; v.muted = true; v.preload = 'auto'; v.src = wide ? v.dataset.wide! : v.dataset.small!; });
-    let blocked = false;   // some phones refuse to play in low-power mode; the film then follows the scroll by itself
-    const play = (v: HTMLVideoElement) => { v.play().then(() => { blocked = false; }, (e) => { if (e?.name === 'NotAllowedError') blocked = true; }); };
+    canvas.addEventListener('webglcontextlost', () => { world = null; canvas.classList.remove('lit'); });
 
-    // Carry on from another moment: the second copy is made ready there first, then the two dissolve.
-    const cut = (to: number) => {
-      const next = videos[1 - live], old = videos[live];
-      if (waiting || fade < 1 || next.readyState < 1) return;
-      waiting = true;
-      const ready = () => {
-        next.removeEventListener('seeked', ready);
-        if (!root.classList.contains('fly')) return;
-        waiting = false; from = old.currentTime; fade = 0; live = 1 - live;
-        next.playbackRate = 1; if (near) play(next);
-        next.classList.add('top'); old.classList.remove('top');
-        gsap.delayedCall(FADE + 0.1, () => { if (videos[live] !== old && !waiting) old.pause(); });
-      };
-      next.addEventListener('seeked', ready);
-      next.currentTime = clamp(to, 0, 35.9);
-    };
-
-    const say = (n: number) => {
-      if (n === step) return;
-      step = n;
-      steps.forEach((s, i) => s.classList.toggle('on', i === n));
-      keys.forEach((b, i) => { b.classList.toggle('done', i <= n); if (i === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-    };
-    const at = (p: number) => clamp(Math.floor(p * STEPS), 0, STEPS - 1);
-
-    const line = (g: Element, d: string) => g.querySelectorAll('path').forEach((p) => p.setAttribute('d', d));
-    const draw = (t: number, dt: number) => {
-      const n = clamp(Math.floor(t / SEG), 0, STEPS - 1);
-      if (n !== shown) {
-        shown = n; seen = 0;
-        write(name, story.film.tag[n][0]); write(value, story.film.tag[n][1]); write(free, story.film.free[n === 7 ? 2 : 1]);
-        pins.forEach((p) => p.on && p.el.classList.toggle('show', p.on.includes(n)));
-        [...systems, ...links].forEach((e) => e.classList.toggle('show', n === 4));
-        risk.classList.toggle('show', n === 5); desk.classList.toggle('show', n === 7); task.classList.toggle('show', n === 7);
-        ship.classList.toggle('good', n === 7);
-        place();
-      }
-      seen = Math.max(seen, t - n * SEG);
-
-      const mix = fade * fade * (3 - 2 * fade);
-      const now = (k: keyof typeof track.pts): Point => {
-        const b = point(k, t);
-        if (fade >= 1) return b;
-        const a = point(k, from);
-        return a[0] < -900 || b[0] < -900 ? b : [a[0] + (b[0] - a[0]) * mix, a[1] + (b[1] - a[1]) * mix];
-      };
-      const truck = now('truck'), dock = now('dock'), spare = now('free');
-      // A phone sees a third of the frame, so the picture slides to whatever the step is about.
-      const aim = n === 5 ? (truck[0] + dock[0]) / 2 : n === 6 ? (dock[0] + spare[0]) / 2 : n === 7 ? (truck[0] * 2 + spare[0]) / 3 : truck[0];
-      focus += (aim - focus) * (1 - Math.exp(-dt * 3));
-      const left = clamp(vw / 2 - (focus / 1000) * fw, vw - fw, 0);
-      film.style.transform = `translate3d(${left}px,0,0)`;
-      const screen = (p: Point): Point => [left + (p[0] / 1000) * fw, (p[1] / 1000) * fh];
-      const edge = wide ? 24 : 12, top = 172;   // clear of the header, label included
-
-      for (const p of pins) {
-        const [x, y] = screen(now(p.at)), out = x < -40 || x > vw + 40 || y < 0 || y > vh * 0.78 || (!wide && n === 7);
-        p.el.classList.toggle('gone', out);
-        if (out) continue;
-        const shift = clamp(x, edge + p.w / 2, vw - edge - p.w / 2) - x;
-        p.el.style.transform = `translate3d(${x.toFixed(1)}px,${Math.max(y, top).toFixed(1)}px,0)`;
-        p.el.style.setProperty('--x', `${shift.toFixed(1)}px`);
-      }
-      const [tx, ty] = screen(truck);
-      if (n === 4) systems.forEach((el, i) => {
-        const [ox, oy] = (wide ? [[-0.31, -0.13], [-0.19, -0.3], [0.19, -0.31], [0.31, -0.12]] : [[-0.27, -0.17], [-0.25, -0.29], [0.25, -0.29], [0.27, -0.17]])[i];
-        const w = el.offsetWidth / 2 + edge, x = clamp(tx + ox * vw, w, vw - w), y = Math.max(ty + oy * vh, top - 20 + (wide ? 0 : (1 - (i % 3 ? 1 : 0)) * 74));
-        el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
-        line(links[i], `M${x} ${y}Q${(x + tx) / 2} ${y} ${tx} ${ty + 6}`);
+    const say = (n: number, p: number) => {
+      const ch = story.steps[n].chapter;
+      keys.forEach((b, i) => {
+        const a = starts[chapters[i]], z = i + 1 < chapters.length ? starts[chapters[i + 1]] : 0.99;
+        b.style.setProperty('--fill', clamp((p - a) / (z - a)).toFixed(3)); if (i === ch) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       });
-      if (n === 5) {
-        const [dx, dy0] = screen(dock), dy = Math.max(dy0, top), bend = Math.min(vw * 0.16, 200), mx = tx * 0.25 + (Math.max(tx, dx) + bend) * 0.5 + dx * 0.25, my = (ty + dy) / 2;
-        line(risk, `M${tx} ${ty}Q${Math.max(tx, dx) + bend} ${my} ${dx} ${dy}`);
-        late.style.transform = `translate3d(${clamp(mx, 80, vw - 80)}px,${my}px,0) translate(-50%,-50%)`;
-        // The estimate slips while you watch, and passes the booked time.
-        const m = Math.round(28 + 24 * clamp((seen - 0.5) / 1.6, 0, 1));
-        write(value, `10:${m}`); ship.classList.toggle('warm', m > 30); late.classList.toggle('show', seen > 2.2);
-      } else { late.classList.remove('show'); ship.classList.toggle('warm', n === 6); }
-      if (n === 7) {
-        desk.classList.toggle('approved', seen > 0.6); desk.classList.toggle('moved', seen > 1.1);
-        done.forEach((li, i) => li.classList.toggle('did', seen > 1.4 + i * 0.65));
-        const b = desk.getBoundingClientRect(), v = view.getBoundingClientRect(), sx = wide ? b.right - v.left : vw / 2, sy = wide ? b.top - v.top + 34 : b.bottom - v.top;
-        line(task, wide ? `M${sx} ${sy}Q${(sx + tx) / 2} ${sy} ${tx} ${ty}` : `M${sx} ${sy}L${tx} ${ty}`);
-      } else { desk.classList.remove('approved', 'moved'); done.forEach((li) => li.classList.remove('did')); }
+      if (n === shown) return; shown = n;
+      steps.forEach((s, i) => s.classList.toggle('on', i === n));
+      pins.forEach((x) => x.on && x.el.classList.toggle('show', x.on.includes(n)));
+      const text = story.scene.truck[n]; if (text) { write(name, text[0]); if (n !== 0 && n !== 2) write(value, text[1]); }
+      place();
+    };
+    const label = (n: number, p: number) => {
+      const w = world!, wide = vw >= 900, edge = wide ? 24 : 12, floor = vh * (wide ? 0.66 : 0.56);
+      if (n === 0) write(value, `${Math.round(w.speed() * 0.62 + 65)} km/h, on route`);
+      if (n === 2) write(value, `10:${28 + Math.round(24 * clamp((p - 0.325) / 0.06))}`);   // the estimate slips while you watch, past the booked time
+      ship.classList.toggle('warm', (n === 2 && p > 0.332) || n === 3);
+      const ok = p > APPROVED; desk.classList.toggle('show', p > 0.585 && p < 0.868); desk.classList.toggle('approved', ok); write(free, story.scene.dock4[p > 0.755 ? 2 : 1]);
+      sent.forEach((el) => el.classList.toggle('did', p > 0.762 + Number(el.dataset.sent) * 0.016 && p < 0.826)); pins.forEach((x) => x.el.classList.contains('sent') && x.el.classList.toggle('show', wide && x.el.classList.contains('did')));
+      const taken: [number, number, number][] = []; const covered = !wide && desk.classList.contains('show') ? desk.offsetTop + desk.offsetHeight + 84 : 0;
+      for (const x of pins) {
+        if (!x.el.classList.contains('show')) continue;
+        const s = w.spot(x.at), out = !s.seen || s.x < -20 || s.x > vw + 20 || s.y > floor || s.y < (wide ? 60 : 40) || Math.max(s.y, 150) < covered;
+        x.el.classList.toggle('gone', out); if (out) continue;
+        const y = Math.max(s.y, wide ? 176 : 150), shift = clamp(s.x, edge + x.w / 2, vw - edge - x.w / 2) - s.x, mid = s.x + shift;
+        // Labels that would touch stand on taller stems.
+        let rise = 0; for (const [tx, ty, tw] of taken) if (Math.abs(tx - mid) < (tw + x.w) / 2 + 10 && Math.abs(ty - (y - rise)) < 78) rise = y - ty + 80;
+        rise = clamp(rise, 0, Math.max(0, y - 170)); taken.push([mid, y - rise, x.w]);
+        x.el.style.transform = `translate3d(${s.x.toFixed(1)}px,${y.toFixed(1)}px,0)`; x.el.style.setProperty('--x', `${shift.toFixed(1)}px`); x.el.style.setProperty('--up', `${rise.toFixed(0)}px`);
+      }
     };
 
-    const st = ScrollTrigger.create({ trigger: root, start: 'top top', end: 'bottom bottom', onRefresh: place });
+    const st = ScrollTrigger.create({ trigger: root, start: 'top top', end: 'bottom bottom' });
     const tick = (_: number, ms: number) => {
-      if (!near) return;
-      const dt = Math.min(ms, 100) / 1000, p = st.progress, n = at(p), v = videos[live], t = v.currentTime;
-      speed += ((Math.abs(p - last) / dt) * SEG * STEPS - speed) * (1 - Math.exp(-dt * 5)); last = p;
-      say(n);
-      if (fade < 1) fade = Math.min(1, fade + dt / FADE);
-      if (blocked) { if (!v.seeking && Math.abs(v.currentTime - p * 35.9) > 0.03) v.currentTime = p * 35.9; draw(t, dt); return; }
-      const start = n * SEG, behind = start - t;
-      if (behind > SEG * 2.2) cut(start);                                   // jumped ahead
-      else if (t > start + SEG + 0.05) cut(start);                          // went back
-      else if (behind <= 0 && t > start + SEG - FADE - 0.1) cut(n === 7 ? start + 1 : start);   // still here: carry on
-      const rate = behind > 0 ? 1.6 + Math.min(2.2, behind * 0.7) : clamp(0.85 + speed * 0.25, 0.85, 1.6);
-      if (Math.abs(v.playbackRate - rate) > 0.08) v.playbackRate = rate;
-      if (v.paused && v.readyState > 1) play(v);
-      draw(t, dt);
+      const p = st.progress, dt = Math.min(ms, 100) / 1000; if (!near) { now = p; return; }
+      if (now < 0) now = p; now += (p - now) * (1 - Math.exp(-dt * 5.5)); if (Math.abs(p - now) < 0.00005) now = p;
+      let n = 0; while (n < starts.length - 1 && now >= starts[n + 1]) n++; say(n, now);
+      if (!world) return;
+      world.frame(now, dt); label(n, now);
+      if (!lit) { lit = true; canvas.classList.add('lit'); root.classList.add('live'); }
     };
-    const eye = new IntersectionObserver(([e]) => {
-      near = e.isIntersecting;
-      if (near) { load(); place(); } else videos.forEach((v) => v.pause());
-    }, { rootMargin: '10% 0px' });
-    const early = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); early.disconnect(); } }, { rootMargin: '120% 0px' });
-    const jump = keys.map((b, i) => { const go = () => scrollTo({ top: st.start + ((st.end - st.start) * (i + 0.3)) / STEPS, behavior: 'smooth' }); b.addEventListener('click', go); return go; });
-    videos.forEach((v, i) => v.classList.toggle('top', i === 0));
-    place(); say(at(st.progress)); last = st.progress;
-    eye.observe(view); early.observe(root); gsap.ticker.add(tick); addEventListener('resize', place);
-    ScrollTrigger.refresh();
+    const eye = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { load(); place(); } });
+    const early = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); early.disconnect(); } }, { rootMargin: '200% 0px' });
+    const jump = keys.map((b, i) => { const go = () => scrollTo({ top: st.start + (st.end - st.start) * (starts[chapters[i]] + 0.03), behavior: 'smooth' }); b.addEventListener('click', go); return go; });
+    place(); say(0, 0); eye.observe(view); early.observe(root); gsap.ticker.add(tick); addEventListener('resize', place); ScrollTrigger.refresh();
     return () => {
-      gsap.ticker.remove(tick); eye.disconnect(); early.disconnect(); removeEventListener('resize', place);
-      keys.forEach((b, i) => b.removeEventListener('click', jump[i]));
-      videos.forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
-      root.classList.remove('fly'); film.removeAttribute('style');
+      gone = true; gsap.ticker.remove(tick); eye.disconnect(); early.disconnect(); removeEventListener('resize', place); keys.forEach((b, i) => b.removeEventListener('click', jump[i]));
+      world?.dispose(); world = null; canvas.classList.remove('lit'); root.classList.remove('fly', 'live');
     };
   });
 </script>
 <style>
   .intro { padding-top: clamp(5rem, 3.2rem + 5vw, 9rem); } .intro .open { margin-bottom: clamp(2.5rem, 4vw, 4rem); }
   .film { position: relative; aspect-ratio: 1.35; overflow: hidden; } .film :global(.art) { position: absolute; inset: 0; }
-  video, .over { display: none; }
+  canvas, .over { display: none; }
   .panel { padding-block: 2.5rem clamp(4rem, 7vw, 7rem); } ol { display: grid; gap: 1.75rem 2.5rem; } .step h3 { font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.02em; } .step p { margin-top: 0.35rem; color: var(--color-fog); max-width: 34rem; } .rail { display: none; }
   @media (min-width: 640px) { .film { aspect-ratio: 16 / 9; } ol { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 1100px) { ol { grid-template-columns: repeat(4, 1fr); } }
 
-  .fly { height: 680svh; }
+  .fly { height: 900svh; }
   .fly .view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-  .fly .film { position: absolute; top: 0; left: 0; aspect-ratio: auto; will-change: transform; } .fly .film :global(.art) { display: none; }
-  .fly video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; z-index: 1; transition: opacity 0s 800ms; } .fly video.top { opacity: 1; z-index: 2; transition: opacity 800ms ease-in-out; }
-  .fly .view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgb(7 19 48 / 0.95), rgb(7 19 48 / 0.72) 20%, rgb(7 19 48 / 0.3) 38%, transparent 54%), linear-gradient(180deg, rgb(7 19 48 / 0.55), transparent 15%); }
-  @media (max-width: 899px) { .fly .view::after { background: linear-gradient(0deg, var(--color-navy) 29%, rgb(7 19 48 / 0.62) 41%, transparent 58%), linear-gradient(180deg, rgb(7 19 48 / 0.55), transparent 15%); } }
+  .fly .film { position: absolute; inset: 0; aspect-ratio: auto; } .fly canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms ease; } .fly canvas:global(.lit) { opacity: 1; }
+  .fly .view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 62% at 12% 104%, rgb(5 13 34 / 0.94), rgb(5 13 34 / 0.62) 42%, transparent 76%), linear-gradient(0deg, rgb(5 13 34 / 0.86), rgb(5 13 34 / 0.36) 17%, transparent 34%), linear-gradient(180deg, rgb(5 13 34 / 0.42), transparent 14%); }
+  @media (max-width: 899px) { .fly .view::after { background: linear-gradient(0deg, rgb(5 13 34 / 0.97) 26%, rgb(5 13 34 / 0.62) 40%, transparent 56%), linear-gradient(180deg, rgb(5 13 34 / 0.45), transparent 15%); } }
   .fly .panel { position: absolute; z-index: 4; inset: auto 0 0; padding-block: 0 clamp(1.25rem, 3.5svh, 2.5rem); }
   .fly ol { display: grid; grid-template-columns: 1fr; align-items: end; }
   .fly .step { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 200ms, transform 200ms, visibility 0s 200ms; } .fly .step:global(.on) { opacity: 1; visibility: visible; transform: none; transition: opacity 500ms 200ms, transform 800ms 200ms var(--ease); }
-  .fly .step h3 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 3.1rem); line-height: 1.12; letter-spacing: -0.034em; } .fly .step p { margin-top: 0.7rem; max-width: 38rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.3125rem); line-height: 1.5; color: #dbe5fc; }
-  .fly .rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.4rem; margin-top: clamp(1.25rem, 3.5svh, 2.25rem); }
+  .fly .step h3 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 3.1rem); line-height: 1.12; letter-spacing: -0.034em; } .fly .step p { margin-top: 0.7rem; max-width: 36rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.3125rem); line-height: 1.5; color: #dbe5fc; }
+  .fly .rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: clamp(1.25rem, 3.5svh, 2.25rem); }
   .rail button { padding-block: 0.9rem 0.4rem; text-align: left; font-size: 1rem; font-weight: 550; line-height: 1.3; color: #a9b9dd; transition: color 250ms; } .rail button:hover, .rail button[aria-current] { color: #fff; }
-  .rail i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #fff, #8fb0ff) no-repeat 0 0 / 0 100%, rgb(255 255 255 / 0.26); transition: background-size 700ms var(--ease); } .rail :global(.done) i { background-size: 100% 100%, auto; }
-  .rail span { display: block; margin-top: 0.7rem; } @media (max-width: 899px) { .rail span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  .rail i { display: block; height: 3px; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / 0.26); } .rail i::after { content: ''; display: block; height: 100%; background: linear-gradient(90deg, #fff, #8fb0ff); transform: scaleX(var(--fill, 0)); transform-origin: 0 0; }
+  .rail span { display: block; margin-top: 0.7rem; } @media (max-width: 899px) { .rail button { font-size: 0.875rem; } }
 
-  /* What the software sees, pinned to the scene. */
-  .fly .over { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-  .lines { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .lines g { opacity: 0; transition: opacity 400ms; } .lines g:global(.show) { opacity: 1; }
-  .lines path { fill: none; stroke-linecap: round; } .wire { stroke: rgb(205 220 255 / 0.6); stroke-width: 1.4; } .flow { stroke: #fff; stroke-width: 3; stroke-dasharray: 5 95; animation: run 1.9s linear infinite; } .risk { stroke: #ffae62; stroke-width: 2.4; stroke-dasharray: 3 9; animation: slip 700ms linear infinite; }
-  @keyframes run { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -95; } } @keyframes slip { to { stroke-dashoffset: -12; } }
-  .tag, .sys, .late, .desk { color: #fff; font-size: 1rem; line-height: 1.3; }
-  .tag { --edge: #7ea2ff; position: absolute; top: 0; left: 0; width: max-content; opacity: 0; transition: opacity 350ms; } .tag.ship, .tag:global(.show) { opacity: 1; } .tag:global(.gone) { opacity: 0; } .tag:global(.good) { --edge: #5ee0a4; } .tag:global(.warm) { --edge: #ffa04d; }
-  .tag i { position: absolute; left: -1px; bottom: 0; width: 2px; height: 34px; background: linear-gradient(0deg, transparent, var(--edge) 30%); } .tag i::after { content: ''; position: absolute; left: -4px; bottom: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--edge); }
-  .tag p, .sys, .desk { background: rgb(9 20 46 / 0.8); border: 1px solid rgb(255 255 255 / 0.2); border-radius: 10px; box-shadow: 0 14px 34px rgb(3 9 26 / 0.34); }
-  .tag { transform-origin: 0 0; margin-left: 0; } .tag p { position: absolute; bottom: 34px; left: 0; width: max-content; padding: 0.5rem 0.8rem; transform: translateX(calc(-50% + var(--x, 0px))); border-top: 2px solid var(--edge); transition: border-color 400ms; }
-  .tag b, .sys b { display: block; font-size: 0.9375rem; font-weight: 550; color: #c3d1f3; } .tag span { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; } .tag em { display: block; margin-top: 0.1rem; font-style: normal; font-size: 0.9375rem; color: #ffc38f; } .ship:global(.warm) span { color: #ffc38f; } .small span { font-size: 1rem; }
-  [data-pin='dock'] i, [data-pin='free'] i { height: 20px; } [data-pin='dock'] p, [data-pin='free'] p { bottom: 20px; }
-  .late { position: absolute; top: 0; left: 0; padding: 0.35rem 0.8rem; border-radius: 99px; background: #ffa858; color: #2b1500; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity 350ms; } .late:global(.show) { opacity: 1; }
-  .sys { position: absolute; top: 0; left: 0; padding: 0.55rem 0.95rem; opacity: 0; transition: opacity 450ms; } .sys:global(.show) { opacity: 1; } .sys span { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+  /* What the software knows, pinned to the place it is about. */
+  .fly:global(.live) .over { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+  .tag, .desk { color: #fff; font-size: 1rem; line-height: 1.3; }
+  .tag { --edge: #7ea2ff; position: absolute; top: 0; left: 0; width: 0; opacity: 0; transition: opacity 350ms; } .tag:global(.show) { opacity: 1; } .tag:global(.gone) { opacity: 0; } .tag:global(.good) { --edge: #5ee0a4; } .tag:global(.warm) { --edge: #ffa04d; }
+  .tag i { position: absolute; left: -1px; bottom: 0; width: 2px; height: calc(34px + var(--up, 0px)); background: linear-gradient(0deg, transparent, var(--edge) 30%); } .tag i::after { content: ''; position: absolute; left: -3px; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--edge); }
+  .tag p { position: absolute; bottom: calc(34px + var(--up, 0px)); left: 0; width: max-content; padding: 0.45rem 0.75rem; transform: translateX(calc(-50% + var(--x, 0px))); background: rgb(6 15 38 / 0.74); border-radius: 6px; border-bottom: 2px solid var(--edge); transition: border-color 400ms; }
+  .tag b { display: block; font-size: 0.9375rem; font-weight: 550; color: #c3d1f3; } .tag span { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; } .tag em { display: block; margin-top: 0.1rem; font-style: normal; font-size: 0.9375rem; color: #ffc38f; } .ship:global(.warm) span { color: #ffc38f; } .sent span { font-size: 1rem; }
 
-  .desk { position: absolute; top: clamp(5.75rem, 13svh, 8rem); left: max(var(--gutter), calc((100vw - 92rem) / 2 + var(--gutter))); width: 20rem; padding: 0.9rem 1.1rem 1rem; opacity: 0; transform: translateX(-18px); transition: opacity 450ms, transform 800ms var(--ease); } .desk:global(.show) { opacity: 1; transform: none; }
+  .desk { position: absolute; top: clamp(5.75rem, 13svh, 8rem); left: max(var(--gutter), calc((100vw - 92rem) / 2 + var(--gutter))); padding: 0.85rem 1.1rem; background: rgb(6 15 38 / 0.78); border-radius: 10px; opacity: 0; transform: translateY(-10px); transition: opacity 450ms, transform 800ms var(--ease); } .desk:global(.show) { opacity: 1; transform: none; }
   .ask { display: grid; grid-template-columns: 1.35rem 1fr; gap: 0.6rem; align-items: center; font-family: var(--font-display); font-weight: 700; } .ask span { grid-area: 1 / 2; transition: opacity 300ms; } .yes { opacity: 0; } .desk:global(.approved) .yes { opacity: 1; } .desk:global(.approved) .wait { opacity: 0; }
-  .desk svg { width: 1.35rem; height: 1.35rem; fill: none; stroke-linecap: round; stroke-linejoin: round; } .desk circle { stroke: rgb(255 255 255 / 0.4); stroke-width: 1.5; transition: fill 300ms, stroke 300ms; } .desk path { stroke: #06231a; stroke-width: 2.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 350ms 120ms; }
-  .desk:global(.approved) .ask circle, li:global(.did) circle { fill: #5ee0a4; stroke: #5ee0a4; } .desk:global(.approved) .ask path, li:global(.did) path { stroke-dashoffset: 0; }
-  .plan { position: relative; margin-block: 0.8rem 0.7rem; padding-top: 1.6rem; font-size: 0.9375rem; color: #c3d1f3; font-variant-numeric: tabular-nums; } .hours span { position: absolute; top: 0; left: 27%; } .hours span + span { left: 64%; }
-  .row { position: relative; height: 1.7rem; display: flex; align-items: center; border-top: 1px solid rgb(255 255 255 / 0.13); } .busy { position: absolute; top: 0.35rem; bottom: 0.35rem; left: 27%; width: 55%; border-radius: 4px; background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.2) 0 3px, rgb(255 255 255 / 0.09) 3px 7px); } .b2 { left: 62%; width: 38%; } .b3 { width: 70%; } .b4 { width: 34%; }
-  .slot { position: absolute; top: calc(1.6rem + 1.7rem + 0.3rem); left: 27%; width: 34%; height: 1.15rem; border-radius: 4px; background: #ffa858; transition: transform 900ms var(--ease), background-color 600ms; } .desk:global(.moved) .slot { transform: translate(109%, 3.4rem); background: #5ee0a4; }
-  .desk ul { display: grid; gap: 0.4rem; } .desk li { display: grid; grid-template-columns: 1.35rem 1fr; gap: 0.6rem; align-items: center; color: #a9b9dd; transition: color 300ms; } .desk li:global(.did) { color: #fff; }
-  @media (max-width: 899px) { .desk { top: 5.25rem; left: 1.25rem; right: 1.25rem; width: auto; padding: 0.75rem 0.9rem; } .plan { display: none; } .desk ul { margin-top: 0.5rem; gap: 0.2rem; } .sys { padding: 0.4rem 0.7rem; } .sys span { font-size: 0.9375rem; } }
-  @media (min-width: 900px) and (max-height: 760px) { .plan { display: none; } .desk ul { margin-top: 0.6rem; } }
+  .ask svg { width: 1.35rem; height: 1.35rem; fill: none; stroke-linecap: round; stroke-linejoin: round; } .ask circle { stroke: #ffa858; stroke-width: 1.6; transition: fill 300ms, stroke 300ms; } .ask path { stroke: #06231a; stroke-width: 2.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 350ms 120ms; } .desk:global(.approved) circle { fill: #5ee0a4; stroke: #5ee0a4; } .desk:global(.approved) .ask path { stroke-dashoffset: 0; }
+  .change { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.4rem; padding-left: 1.95rem; font-variant-numeric: tabular-nums; } .change s { color: #ffc38f; text-decoration: none; transition: opacity 400ms; } .desk:global(.approved) s { text-decoration: line-through; opacity: 0.65; } .change b { font-weight: 650; color: #8ff0c2; } .change svg { width: 1.5rem; fill: none; stroke: #c3d1f3; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .desk ul { display: none; } @media (max-width: 899px) { .desk { top: 5.25rem; left: 1.25rem; right: 1.25rem; } .desk ul { display: grid; padding-left: 1.95rem; font-size: 0.9375rem; color: #c3d1f3; } .desk li { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 400ms, opacity 400ms; } .desk li:global(.did) { max-height: 1.6rem; opacity: 1; } .tag span { font-size: 1rem; } .tag b, .tag em { font-size: 0.875rem; } }
 </style>
