@@ -1,0 +1,46 @@
+---
+/** Four pictures side by side. The one you point at opens; on phones they stack, all open. */
+import Art from '@/components/Art.astro';
+import { industries } from '@/content/company';
+import { industryIntro as c } from '@/content/home';
+---
+<section class="section">
+  <div class="wrap"><div class="open"><h2 class="h1" data-split>{c.title}</h2><p class="lead" data-reveal>{c.body}</p></div></div>
+  <div class="row" data-panels data-reveal>
+    {industries.map((x, i) => (
+      <a href={`/industries/#${x.id}`} class:list={['p', 'dark', { on: i === 0 }]} data-panel>
+        <Art id={x.image} alt="" ready sizes="(min-width: 900px) 60vw, 100vw" />
+        <span class="tag" aria-hidden="true">{x.short}</span>
+        <div class="x"><h3 class="h2">{x.name}</h3><p>{c.about[x.id]}</p><ul>{x.focus.map((f) => <li>{f.name}</li>)}</ul></div>
+      </a>
+    ))}
+  </div>
+</section>
+<script>
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
+  const open = (p: HTMLElement) => panels.forEach((x) => x.classList.toggle('on', x === p));
+  panels.forEach((p) => {
+    p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(p); });
+    p.addEventListener('focus', () => open(p));
+  });
+</script>
+<style>
+  .row { display: grid; gap: 0.5rem; padding-inline: var(--gutter); }
+  .p { position: relative; isolation: isolate; display: flex; align-items: end; min-height: 29rem; overflow: hidden; border-radius: var(--radius); }
+  .p :global(.art) { position: absolute; inset: 0; z-index: -2; }
+  .p :global(img) { transition: transform 1400ms var(--ease); }
+  .p::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(7 19 48 / 0) 35%, rgb(7 19 48 / 0.92) 100%); }
+  @media (max-width: 899px) { .p::before { background: linear-gradient(180deg, rgb(7 19 48 / 0) 12%, rgb(7 19 48 / 0.82) 58%, rgb(7 19 48 / 0.95)); } }
+  .tag { display: none; }
+  .x { padding: 1.5rem; } .x p { margin-top: 0.4rem; font-size: 1.125rem; }
+  ul { display: flex; flex-wrap: wrap; gap: 0.15rem 1.4rem; margin-top: 1rem; color: rgb(255 255 255 / 0.82); font-size: 1rem; }
+  @media (min-width: 900px) {
+    .row { display: flex; max-width: 120rem; margin-inline: auto; }
+    .p { flex: 1 1 0; min-width: 0; min-height: min(74svh, 42rem); transition: flex-grow 850ms var(--ease); }
+    .p.on { flex-grow: 4.2; } .p.on :global(img) { transform: scale(1.04); }
+    .tag { display: block; position: absolute; left: 1.5rem; bottom: 1.5rem; font-family: var(--font-display); font-size: 1.25rem; font-weight: 560; letter-spacing: -0.02em; transition: opacity 250ms 250ms; }
+    .on .tag { opacity: 0; transition-delay: 0s; }
+    .x { width: min(38rem, 46vw); flex: none; padding: 2.25rem; opacity: 0; transform: translateY(14px); transition: opacity 200ms, transform 200ms; }
+    .on .x { opacity: 1; transform: none; transition: opacity 550ms 320ms, transform 800ms 320ms var(--ease); }
+  }
+</style>

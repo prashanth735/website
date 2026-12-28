@@ -1,0 +1,111 @@
+---
+/**
+ * The opening: a tracking shot of a truck at sunset, with what the software knows about it drawn into the scene.
+ * The photograph is there from the first paint and stays for anyone who prefers less motion; the film fades in over it.
+ * The drawing uses the film's 1920 x 1080 coordinates and crop, and the script moves it with the film's camera.
+ */
+import Art from '@/components/Art.astro';
+import { hero } from '@/content/home';
+---
+<section class="hero dark" data-hero>
+  <div class="film" data-film>
+    <Art id="truckDawn" eager focus="50% 0%" sizes="(min-width: 900px) max(100vw, 178vh), 180vw" />
+    <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-wide="/media/evening-run.mp4" data-small="/media/evening-run-small.mp4"></video>
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs><linearGradient id="h-road" x1="1" x2="0"><stop offset="0" stop-color="#8fb0ff" stop-opacity="0" /><stop offset=".45" stop-color="#8fb0ff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient></defs>
+      <g data-follow>
+        <path class="road" d="M1850 657C1760 652 1660 668 1560 684S1330 716 1240 727" stroke="url(#h-road)" />
+        <path class="pulse" pathLength="100" d="M1850 657C1760 652 1660 668 1560 684S1330 716 1240 727" />
+        {hero.signals.map((s, i) => (
+          <g class="sig" style={`--n:${i}`}>
+            <path class="stem" pathLength="1" d={s.stem} />
+            <circle class:list={['halo', { warm: s.warm }]} cx={s.at[0]} cy={s.at[1]} r="17" /><circle class:list={['dot', { warm: s.warm }]} cx={s.at[0]} cy={s.at[1]} r="7" />
+            <g class="lab"><rect x={s.box[0]} y={s.box[1]} width={s.box[2]} height="84" rx="14" /><text class="n" x={s.box[0] + 24} y={s.box[1] + 37}>{s.name}</text><text class="t" x={s.box[0] + 24} y={s.box[1] + 65}>{s.text}</text></g>
+          </g>
+        ))}
+      </g>
+    </svg>
+  </div>
+  <div class="wrap in">
+    <div class="copy" data-copy>
+      <p class="who enter">{hero.who}</p>
+      <h1>{hero.title.map((l, i) => <><span class="enter" style={`--d:${i + 1}`}>{l}</span>{' '}</>)}</h1>
+      <p class="lead enter" style="--d:4">{hero.body}</p>
+      <div class="actions enter" style="--d:5"><a class="btn" href={hero.primary.href}>{hero.primary.label}</a><a class="btn btn-line" href={hero.secondary.href}>{hero.secondary.label}</a></div>
+    </div>
+  </div>
+  <button type="button" class="play" aria-label="Pause background film" hidden data-play><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="a" d="M6 4v12M14 4v12" /><path class="b" d="M6 3.5v13l10.5-6.5Z" /></svg></button>
+</section>
+<script>
+  import { gsap, MOTION } from '@/scripts/gsap';
+  const root = document.querySelector<HTMLElement>('[data-hero]')!;
+  const video = root.querySelector('video')!, button = root.querySelector<HTMLButtonElement>('[data-play]')!, follow = root.querySelector('[data-follow]')!;
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+  if (matchMedia(MOTION).matches && !saving) {
+    let stopped = false, visible = true;
+    const sync = () => { if (stopped || !visible || document.hidden) video.pause(); else video.play().catch(() => {}); };
+    video.muted = true;
+    video.src = matchMedia('(min-width: 900px)').matches ? video.dataset.wide! : video.dataset.small!;
+    video.addEventListener('playing', () => { root.classList.add('rolling'); button.hidden = false; }, { once: true });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+    button.addEventListener('click', () => {
+      stopped = !stopped; sync();
+      root.classList.toggle('stopped', stopped);
+      button.setAttribute('aria-label', stopped ? 'Play background film' : 'Pause background film');
+    });
+    // The film's camera drifts on an eight second loop. The drawing repeats the same move, so it stays on the truck.
+    gsap.ticker.add(() => {
+      if (video.paused || !root.classList.contains('rolling')) return;
+      const a = video.currentTime * Math.PI / 4, z = 1.03 + 0.012 * Math.sin(a);
+      follow.setAttribute('transform', `matrix(${z} 0 0 ${z} ${(1 - z) * 1180 + 9 * Math.sin(a + 0.8)} ${(1 - z) * 600 + 4 * Math.sin(a + 2.1)})`);
+    });
+  }
+  gsap.matchMedia().add(`${MOTION} and (min-width: 900px)`, () => {
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true } });
+    tl.to(root.querySelector('[data-film]'), { yPercent: 14 }, 0).to(root.querySelector('[data-copy]'), { y: -70, opacity: 0.15 }, 0);
+  });
+</script>
+<style>
+  .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100svh; }
+  .film { position: relative; aspect-ratio: 1; max-height: 62svh; width: 100%; flex: none; margin-bottom: -5.5rem; z-index: -1; }
+  .film :global(.art), .film video { position: absolute; inset: 0; width: 100%; height: 100%; } .film video { object-fit: cover; opacity: 0; transition: opacity 900ms; } .hero:global(.rolling) .film video { opacity: 1; }
+  .film :global(img) { object-position: 76% 50%; }
+  .film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 19 48 / 0.55), transparent 24%, transparent 58%, var(--color-navy) 97%); }
+  .film svg { display: none; }
+
+  .in { position: relative; padding-block: 0 5rem; }
+  .who { margin-bottom: 0.9rem; font-size: 1rem; line-height: 1.45; font-weight: 550; letter-spacing: -0.01em; color: #fff; }
+  h1 { font-size: clamp(2.35rem, 10.2vw, 4rem); line-height: 1.07; letter-spacing: -0.042em; font-weight: 620; } h1 span { display: block; }
+  .lead { margin-block: 1.2rem 1.7rem; max-width: 34rem; color: #e3eafb; }
+  .play { position: absolute; right: var(--gutter); bottom: 1.25rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.45); background: rgb(7 19 48 / 0.45); transition: background 220ms; } .play[hidden] { display: none; } .play:hover { background: rgb(7 19 48 / 0.8); }
+  .play path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .play .b { fill: #fff; stroke-width: 1.5; display: none; }
+  .hero:global(.stopped) .a { display: none; } .hero:global(.stopped) .b { display: block; }
+
+  @media (min-width: 640px) and (max-width: 899px) { .film { aspect-ratio: 1.25; } }
+  @media (min-width: 900px) {
+    .hero { min-height: max(100svh, 46vw, 38rem); justify-content: center; }
+    /* The film sits a little to the right, so the truck stays clear of the words. */
+    .film { position: absolute; inset: 0 -8% 0 8%; width: auto; aspect-ratio: auto; max-height: none; margin: 0; }
+    .film video, .film :global(img) { object-position: 50% 0; }
+    .film::after { inset: 0 0 0 -1px; background: linear-gradient(90deg, var(--color-navy), rgb(7 19 48 / 0.62) 15%, rgb(7 19 48 / 0.44) 34%, rgb(7 19 48 / 0) 50%), linear-gradient(180deg, rgb(7 19 48 / 0.6), transparent 20%, transparent 72%, rgb(7 19 48 / 0.75)); }
+    .in { padding-block: calc(var(--header) + 1.5rem) 3rem; }
+    .copy { max-width: min(46vw, 44rem); }
+    h1 { font-size: min(4.4vw, 9.6svh, 5.1rem); white-space: nowrap; } .lead { max-width: min(37vw, 33rem); font-size: clamp(1.0625rem, 1.3vw, 1.3125rem); }
+    .play { bottom: 1.75rem; }
+  }
+  @media (min-width: 1600px) { .film { inset: 0 -11% 0 11%; } }
+  @media (min-width: 1200px) and (min-aspect-ratio: 3/2) {
+    .film svg { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; max-width: none; }
+    .road, .pulse, .stem { fill: none; stroke-linecap: round; } .road { stroke-width: 5; } .pulse { stroke: #fff; stroke-width: 8; stroke-dasharray: 5 200; stroke-dashoffset: 6; } .stem { stroke: #fff; stroke-width: 2; stroke-dasharray: 1; }
+    .dot { fill: #fff; stroke: var(--color-blue); stroke-width: 4; } .dot.warm { stroke: var(--color-amber); } .halo { fill: #8fb0ff; opacity: 0.5; } .halo.warm { fill: #ffb067; }
+    .lab rect { fill: #0a1c48; fill-opacity: 0.84; stroke: #c4d5ff; stroke-opacity: 0.4; } .n { font-family: var(--font-display); font-size: 24px; font-weight: 680; letter-spacing: -0.02em; fill: #fff; } .t { font-family: var(--font-sans); font-size: 19px; letter-spacing: -0.01em; fill: #cfdcfb; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .stem { animation: stem 700ms calc(var(--n) * 900ms + 1500ms) ease-in-out backwards; } @keyframes stem { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .lab { animation: lab 800ms calc(var(--n) * 900ms + 1900ms) var(--ease) backwards; } @keyframes lab { from { opacity: 0; transform: translateY(12px); } }
+    .dot, .halo { animation: lab 500ms calc(var(--n) * 900ms + 1300ms) backwards; }
+    .pulse { animation: run 3.2s 2.4s linear 12; } @keyframes run { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -100; } }
+  }
+</style>

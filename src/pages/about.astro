@@ -1,0 +1,69 @@
+---
+import Base from '@/layouts/Base.astro';
+import Art from '@/components/Art.astro';
+import Founder from '@/components/Founder.astro';
+import Closing from '@/components/Closing.astro';
+import { aboutPage as c } from '@/content/pages';
+import { about } from '@/content/home';
+---
+<Base title="About" description="Genstratum is an AI software company in Chennai. We connect the systems behind manufacturing, logistics, warehousing and supply chains, and help them forecast, optimize, coordinate and automate.">
+  <section class="hd">
+    <div class="wrap hg">
+      <div class="tx"><h1 class="enter">{c.title}</h1><p class="lead enter" style="--d:1">{c.body}</p><div class="actions enter" style="--d:2"><a class="btn" href="/contact/">Talk to our team</a><a class="btn btn-line" href="#value">What changes for you</a></div></div>
+      <div class="pics enter" style="--d:2"><div class="frame a"><Art id="yard" eager sizes="(min-width: 1000px) 46vw, 92vw" /></div><div class="frame b"><Art id="production" eager sizes="(min-width: 1000px) 24vw, 50vw" /></div></div>
+    </div>
+    <div class="wrap"><dl class="facts">{c.facts.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl></div>
+  </section>
+
+  <section class="section white">
+    <div class="wrap st">
+      <div class="frame sp" data-mask><Art id="control" sizes="(min-width: 1000px) 44vw, 92vw" focus="26% 50%" /></div>
+      <div><h2 class="h1" data-split>{c.story.title}</h2>
+        <ol>{c.story.chapters.map(([t, d]) => <li data-reveal><h3 class="h3">{t}</h3><p>{d}</p></li>)}</ol></div>
+    </div>
+  </section>
+
+  <section class="section dark" id="value">
+    <div class="wrap">
+      <div class="open"><h2 class="h1" data-split>{c.value.title}</h2><p class="lead" data-reveal>{c.value.body}</p></div>
+      <div class="val">
+        <p class="cols" aria-hidden="true"><span></span><span>{c.value.today}</span><span>{c.value.then}</span></p>
+        {c.value.rows.map(([name, before, after]) => <div class="row" data-reveal><h3 class="h2">{name}</h3><p class="was"><b>{c.value.today}</b>{before}</p><p class="now"><b>{c.value.then}</b>{after}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap vm">
+      <article class="dark"><Art id="openRoad" alt="" sizes="(min-width: 1000px) 55vw, 92vw" /><div><h2>Our vision</h2><p class="h2">{about.vision}</p></div></article>
+      <article class="dark"><Art id="port" alt="" sizes="(min-width: 1000px) 40vw, 92vw" /><div><h2>Our mission</h2><p class="h2">{about.mission}</p></div></article>
+    </div>
+    <div class="wrap wk"><h2 class="h1" data-split>{c.beliefs.title}</h2><ul data-stagger>{c.beliefs.items.map(([t, d]) => <li><h3 class="h3">{t}</h3><p>{d}</p></li>)}</ul></div>
+  </section>
+
+  <div class="fd"><Founder /></div>
+  <Closing title="Let’s look at your operation together." body="Bring a real problem. We will bring questions, and an honest view of where AI would help and where it would not." cta="Talk to Genstratum" picture="viaduct" />
+</Base>
+<style>
+  .hd { background: linear-gradient(180deg, var(--color-paper), #e9f0ff); padding-block: 2rem 0; overflow: clip; }
+  .hg { display: grid; gap: 2.5rem; align-items: center; } h1 { font-size: clamp(2.4rem, 1.3rem + 3.7vw, 4.5rem); font-weight: 740; line-height: 1.07; letter-spacing: -0.048em; color: var(--color-navy); } .tx .lead { margin-block: 1.5rem 1.9rem; max-width: 34rem; }
+  .pics { position: relative; padding-bottom: 14%; } .a { aspect-ratio: 1.3; margin-left: 10%; } .b { position: absolute; left: 0; bottom: 0; width: 44%; aspect-ratio: 1.12; border: 7px solid #eef3ff; border-radius: 20px; }
+  .facts { display: grid; gap: 0 2.5rem; margin-top: 2.5rem; padding-bottom: clamp(2rem, 4vw, 3.5rem); } .facts div { padding-block: 1.1rem; border-top: 1px solid #c3cfe8; } .facts dt { font-size: 1rem; color: var(--color-muted); } .facts dd { margin-top: 0.2rem; font-family: var(--font-display); font-size: 1.125rem; font-weight: 660; line-height: 1.4; letter-spacing: -0.015em; }
+
+  .st { display: grid; gap: 2.75rem; } .sp { aspect-ratio: 1.25; } .st h2 { max-width: 17ch; } ol { margin-top: clamp(1.75rem, 3vw, 2.75rem); } ol li { padding-block: 1.4rem; border-top: 1px solid var(--color-line); } ol p { margin-top: 0.45rem; max-width: 38rem; color: var(--color-muted); }
+
+  .cols { display: none; } .row { display: grid; gap: 0.9rem; padding-block: 1.75rem; border-top: 1px solid var(--color-navy-line); } .row b { display: block; margin-bottom: 0.2rem; font-size: 0.9375rem; font-weight: 600; color: var(--color-sky); }
+  .was { color: var(--color-fog); } .now { padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--color-blue); font-size: 1.125rem; font-weight: 520; line-height: 1.5; } .now b { color: #dbe5ff; }
+
+  .vm { display: grid; gap: 1rem; } article { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; min-height: 27rem; border-radius: 20px; } article :global(.art) { position: absolute; inset: 0; z-index: -2; } article::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(7 19 48 / 0.08), rgb(7 19 48 / 0.9) 82%); }
+  article div { padding: clamp(1.5rem, 3vw, 2.75rem); } article h2 { font-size: 1.125rem; font-weight: 660; margin-bottom: 0.7rem; color: #dbe5ff; } article p { font-family: var(--font-display); font-size: clamp(1.4rem, 1.1rem + 1vw, 2.1rem); font-weight: 640; line-height: 1.28; text-wrap: balance; }
+
+  .wk { margin-top: clamp(4.5rem, 7vw, 8rem); } .wk ul { display: grid; gap: 1.75rem 2.5rem; margin-top: clamp(2rem, 3.5vw, 3.25rem); } .wk li { border-top: 2px solid var(--color-blue); padding-top: 1.2rem; } .wk li p { margin-top: 0.5rem; color: var(--color-muted); }
+  .fd :global(.section) { padding-top: 0; }
+  @media (min-width: 640px) { .facts, .wk ul { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) {
+    .cols, .row { display: grid; grid-template-columns: 3fr 4.5fr 5.5fr; gap: 2.5rem; align-items: center; } .cols { padding-bottom: 1rem; color: var(--color-sky); font-weight: 600; } .cols span:last-child { padding-left: 1.5rem; } .row b { display: none; } .row { padding-block: 1.1rem; } .now { padding: 1.35rem 1.5rem; }
+    .vm { grid-template-columns: 7fr 5fr; } article { min-height: 34rem; }
+  }
+  @media (min-width: 1000px) { .hg { grid-template-columns: 5.6fr 6.4fr; gap: clamp(2.5rem, 4vw, 4.5rem); } .facts, .wk ul { grid-template-columns: repeat(4, 1fr); } .st { grid-template-columns: 5.5fr 6.5fr; gap: clamp(3rem, 6vw, 6.5rem); } .sp { position: sticky; top: calc(var(--header) + 1.5rem); align-self: start; aspect-ratio: auto; height: min(42rem, calc(100svh - var(--header) - 3rem)); } }
+</style>

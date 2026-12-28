@@ -1,0 +1,12 @@
+---
+import Base from '@/layouts/Base.astro';
+import Art from '@/components/Art.astro';
+import { notFound as c } from '@/content/pages';
+---
+<Base title="Page not found" description="This page does not exist or has moved." noindex overlay>
+  <section class="nf dark"><div class="bg"><Art id="openRoad" eager alt="" /></div><div class="wrap"><h1 class="display enter">{c.title}</h1><p class="lead enter" style="--d:1">{c.body}</p><p class="actions enter" style="--d:2"><a class="btn btn-light" href="/">Go to the homepage</a><a class="btn btn-line" href="/contact/">Contact us</a></p></div></section>
+</Base>
+<style>
+  .nf { position: relative; isolation: isolate; min-height: 100svh; padding-block: calc(var(--header) + clamp(3rem, 8vw, 8rem)); } .bg { position: absolute; inset: 0; z-index: -1; } .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 19 48 / 0.78), rgb(7 19 48 / 0.3)); }
+  h1 { max-width: 11ch; } .lead { margin-block: 1.5rem 2rem; max-width: 30rem; color: #fff; }
+</style>

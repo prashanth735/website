@@ -1,0 +1,162 @@
+---
+/**
+ * The product in one picture: four business systems feed one AI layer, and every capability is a working panel.
+ * A single late load runs through it in four phases (connect, predict, optimize, automate).
+ * Live.astro owns the phase; this file only describes what each phase looks like:
+ *   data-in="1 2"   shown during those phases
+ *   data-lit="1 2"  highlighted during those phases
+ * All figures are illustrative.
+ */
+import { ops as c } from '@/content/home';
+const REST = 3;
+const at = (phases: number[]) => ({ 'data-in': phases.join(' '), class: phases.includes(REST) ? 'show' : undefined });
+const lit = (phases: number[]) => ({ 'data-lit': phases.join(' ') });
+---
+<div class="ops" data-ops aria-hidden="true">
+  <ul class="sys">
+    {c.systems.map((s) => <li {...lit(s.lit)}><b>{s.name}</b><span class="long">{s.holds}</span><span class="short">{s.short}</span></li>)}
+  </ul>
+  <svg class="feed" data-feed viewBox="0 0 800 46" preserveAspectRatio="none">
+    {[0, 1, 2, 3].map(() => <path class="base" />)}
+    {[0, 1, 2, 3].map((i) => <path class="pulse" pathLength="100" style={`--n:${i}`} />)}
+  </svg>
+
+  <div class="console">
+    <div class="head">
+      <p class="stat"><b>42</b> shipments moving</p>
+      <div class="core">
+        <svg viewBox="0 0 32 32" width="30" height="30"><path d="m16 4 12 6-12 6L4 10Z" fill="#fff" /><path class="st" d="m4 16 12 6 12-6M4 22l12 6 12-6" /></svg>
+        <div><b>Genstratum AI</b><span class="sw">{c.core.map((t, i) => <i {...at([i])}>{t}</i>)}</span></div>
+      </div>
+      <p class="stat r"><b>94%</b> delivered on time</p>
+    </div>
+
+    <div class="grid">
+      <section class="p map" {...lit([0, 2])}>
+        <header><h3>Shipment Visibility</h3><h3 class="opt" {...lit([2, 3])}>Operational Optimization</h3></header>
+        <svg viewBox="0 0 460 132" preserveAspectRatio="xMidYMid slice">
+          <g class="land"><path d="M-10 40H150L190 8M150 40l60 100M320-10l-30 96 40 60M290 84h190M60-10l30 160M400-10v160" /><rect x="205" y="98" width="46" height="26" rx="3" /><rect x="334" y="96" width="38" height="30" rx="3" /><rect x="22" y="58" width="34" height="24" rx="3" /><rect x="214" y="44" width="30" height="20" rx="3" /></g>
+          <path class="road" d="M30 112C80 112 96 80 140 76" data-shared />
+          <path class="road late" d="M140 76C200 70 240 96 290 82S390 38 430 32" />
+          <path class="road new" pathLength="100" d="M140 76C170 36 230 18 290 22S390 38 430 32" data-new />
+          <g class="block"><circle cx="262" cy="87" r="13" /><path d="M262 80v8M262 92v.5" /></g>
+          <circle class="end" cx="430" cy="32" r="7" /><circle class="start" cx="30" cy="112" r="5" />
+          <g data-truck transform="translate(200 38)"><circle class="ping" r="15" /><circle class="dot" r="7.5" /></g>
+        </svg>
+        <footer>
+          <div><span>Load 2048 to Plant 2</span><b class="eta">Arrives <span class="sw"><i {...at([0, 3])}>14:20</i><i class="amber" data-in="1">15:05</i><i data-in="2">14:25</i></span></b></div>
+          <span class="chip sw"><i data-in="0">On schedule</i><i class="amber" data-in="1">45 min late</i><i data-in="2">New route found</i><i {...at([3])}>Back on time</i></span>
+        </footer>
+      </section>
+
+      <section class="p alerts" {...lit([1])}>
+        <header><h3>Predictive Alerts</h3><em class="sw"><i data-in="0">2 open</i><i class="amber" data-in="1">3 open</i><i data-in="2">3 open</i><i {...at([3])}>2 open</i></em></header>
+        <ul>
+          <li class="hot"><b class="sw"><i data-in="0">Load 2048 is on schedule</i><i data-in="1 2">Load 2048 will miss its slot</i><i {...at([3])}>Load 2048 is back on time</i></b><span class="sw"><i data-in="0">Watching traffic ahead</i><i class="amber" data-in="1">Traffic on the planned route</i><i data-in="2">Comparing three routes</i><i {...at([3])}>Resolved, dock moved</i></span></li>
+          <li><b>Packing film runs out Thursday</b><span>Reorder suggested today</span></li>
+          <li><b>Dock 4 double-booked, 16:00</b><span>Two swaps available</span></li>
+        </ul>
+      </section>
+
+      <section class="p stock" {...lit([1])}>
+        <header><h3>Inventory Intelligence</h3></header>
+        <dl>{c.stock.map((s) => <div class:list={{ low: s.low }}><dt>{s.name}</dt><dd>{s.cover}</dd><i style={`--v:${s.v}`}></i></div>)}</dl>
+      </section>
+
+      <section class="p fc" {...lit([1])}>
+        <header><h3>Predictive Intelligence</h3></header>
+        <svg viewBox="0 0 220 84" preserveAspectRatio="none">
+          <path class="cone" d="M118 46C146 36 178 22 220 6V40C186 46 150 50 118 46Z" />
+          <path class="now" d="M118 0V84" />
+          <path class="past" d="M0 62C18 58 26 66 44 58S72 42 88 50 106 50 118 46" /><path class="next" d="M118 46C148 42 180 34 220 22" />
+        </svg>
+        <p>Demand rising next week</p>
+      </section>
+
+      <section class="p agent" {...lit([3])}>
+        <header><h3>Agentic AI</h3></header>
+        <ol>{c.tasks.map((t, i) => <li style={`--n:${i}`}><svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" /><path d="m6 10.4 2.7 2.6L14 7.4" /></svg>{t}</li>)}</ol>
+        <p>Workflow Automation</p><div class="bar"><i></i></div>
+      </section>
+    </div>
+  </div>
+</div>
+<p class="note">Illustrative data</p>
+
+<style>
+  .ops { --panel: #0e2047; --edge: #233766; --amber: #ffb067; position: relative; color: #fff; font-size: 0.9375rem; line-height: 1.35; letter-spacing: -0.006em; }
+  .ops i, .ops em { font-style: normal; }
+  h3 { font-size: 0.9375rem; font-weight: 640; letter-spacing: -0.012em; color: #a9bfff; white-space: nowrap; transition: color 400ms; }
+
+  /* Phase text: every variant shares one cell, so nothing moves when it changes. */
+  .sw { display: inline-grid; } .sw > i { grid-area: 1 / 1; opacity: 0; transform: translateY(5px); transition: opacity 180ms, transform 180ms; }
+  .sw > i:global(.show) { opacity: 1; transform: none; transition: opacity 420ms 160ms, transform 520ms 160ms var(--ease); }
+  .amber { color: var(--amber); }
+
+  .sys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+  .sys li { padding: 0.75rem 0.5rem 0.8rem; text-align: center; background: #fff; color: var(--color-ink); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 10px 24px -18px rgb(7 19 48 / 0.5); transition: border-color 400ms, box-shadow 400ms; }
+  .sys li:global(.lit) { border-color: var(--color-blue); box-shadow: 0 14px 28px -16px rgb(27 78 228 / 0.55); }
+  .sys b { display: block; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 720; line-height: 1.25; letter-spacing: -0.02em; }
+  .sys span { color: var(--color-muted); font-size: 0.875rem; } .long { display: none; }
+
+  .feed { width: 100%; height: 46px; overflow: visible; }
+  .feed path { fill: none; stroke-width: 1.75; } .base { stroke: #b4c5f5; }
+  .pulse { stroke: var(--color-blue); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 300; opacity: 0; }
+  :global(.live) .pulse { opacity: 1; stroke-dasharray: 22 300; animation: pulse 2.4s calc(var(--n) * -0.85s) linear infinite; }
+  @keyframes pulse { from { stroke-dashoffset: 24; } to { stroke-dashoffset: -104; } }
+
+  .console { position: relative; padding: 0 0.75rem 0.75rem; background: var(--color-navy); border-radius: 20px; box-shadow: 0 50px 80px -40px rgb(7 19 48 / 0.6), 0 14px 30px -18px rgb(7 19 48 / 0.45); }
+  .head { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 1rem; padding: 0 0.35rem 0.8rem; }
+  .core { grid-column: 1 / -1; grid-row: 1; justify-self: center; display: flex; align-items: center; gap: 0.75rem; min-width: 15.5rem; margin-bottom: 0.8rem; padding: 0.7rem 1.3rem 0.8rem 1.1rem; background: var(--color-blue); border-radius: 0 0 16px 16px; box-shadow: 0 0 0 5px rgb(27 78 228 / 0.22), 0 0 60px 4px rgb(60 110 255 / 0.5); clip-path: inset(0 -5rem -5rem); }
+  .core b { display: block; font-family: var(--font-display); font-size: 1.125rem; font-weight: 720; letter-spacing: -0.02em; line-height: 1.25; } .core span { color: #dbe5ff; white-space: nowrap; }
+  .st { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+  .stat { color: var(--color-fog); line-height: 1.2; } .stat b { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; color: #fff; margin-right: 0.15rem; } .r { text-align: right; }
+
+  .grid { display: grid; gap: 0.6rem; }
+  .p { position: relative; min-width: 0; padding: 0.8rem 0.95rem 0.9rem; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; transition: border-color 500ms, background 500ms; }
+  .p:global(.lit) { border-color: #5c84ff; background: #12295c; } .p:global(.lit) h3:not(.opt), .opt:global(.lit) { color: #fff; }
+  .p header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; } .p header em { color: var(--color-fog); }
+  .p p, .p span { color: var(--color-fog); }
+
+  .map { overflow: hidden; display: flex; flex-direction: column; } .map > svg { flex: 1; width: calc(100% + 1.9rem); max-width: none; min-height: 7.5rem; height: 0; margin: 0.25rem -0.95rem; }
+  .opt { color: #6f86c4; }
+  .land { fill: none; stroke: #1d3365; stroke-width: 5; } .land rect { fill: #182c5b; stroke: none; }
+  .road { fill: none; stroke: #7f9ae6; stroke-width: 3.5; stroke-linecap: round; transition: stroke 500ms, opacity 500ms; }
+  .late { stroke-dasharray: 1 8; }
+  .new { stroke: #fff; stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; transition: stroke-dashoffset 1200ms cubic-bezier(0.6, 0, 0.2, 1), opacity 200ms; }
+  .block { opacity: 0; transition: opacity 400ms; } .block circle { fill: var(--color-amber); } .block path { stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+  .end { fill: var(--panel); stroke: #fff; stroke-width: 3; } .start { fill: #7f9ae6; }
+  .dot { fill: #fff; stroke: var(--color-blue); stroke-width: 4; } .ping { fill: #7fa0ff; opacity: 0.35; transform-box: fill-box; transform-origin: center; }
+  :global(.live) .ping { animation: ping 1.8s ease-out infinite; } @keyframes ping { from { scale: 0.5; opacity: 0.7; } to { scale: 1.7; opacity: 0; } }
+  :global([data-phase='1']) .block, :global([data-phase='2']) .block, :global([data-phase='3']) .block { opacity: 1; } :global([data-phase='1']) .late { stroke: var(--color-amber); } :global(:is([data-phase='2'], [data-phase='3'])) .late { opacity: 0.45; }
+  :global(:is([data-phase='2'], [data-phase='3'])) .new { stroke-dashoffset: 0; opacity: 1; }
+  .map footer div > span { white-space: nowrap; } .map footer { display: flex; align-items: end; justify-content: space-between; gap: 0.75rem; }
+  .eta { display: block; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; } .eta .sw { color: #fff; font-variant-numeric: tabular-nums; }
+  .chip { padding: 0.35rem 0.75rem; border-radius: 8px; background: rgb(255 255 255 / 0.1); font-weight: 600; text-align: center; white-space: nowrap; } .p .chip { color: #fff; }
+  .sw .amber { color: var(--amber); }
+
+  .alerts ul { margin-top: 0.35rem; } .alerts li { position: relative; padding: 0.5rem 0 0.5rem 1.05rem; } .alerts li + li { border-top: 1px solid var(--edge); }
+  .alerts li::before { content: ''; position: absolute; left: 0; top: 0.9rem; width: 8px; height: 8px; border-radius: 50%; background: #6f8fe8; transition: background 400ms; }
+  .alerts li > b { display: grid; font-weight: 600; } :global([data-phase='1']) .alerts .hot::before, :global([data-phase='2']) .alerts .hot::before { background: var(--color-amber); } :global([data-phase='3']) .alerts .hot::before { background: #fff; }
+
+  .stock dl { display: grid; gap: 0.6rem; margin-top: 0.7rem; } .stock dl div { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.5rem; } .stock dt { color: var(--color-fog); white-space: nowrap; } .stock dd { font-weight: 600; }
+  .stock dl i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #7fa0ff calc(var(--v) * 1%), #22376b 0); } .stock .low i { background: linear-gradient(90deg, var(--color-amber) calc(var(--v) * 1%), #22376b 0); } .stock .low dd { color: var(--amber); }
+
+  .fc svg { width: 100%; height: 5.4rem; margin-block: 0.6rem 0.45rem; } .fc path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2.5; stroke-linecap: round; }
+  .fc .cone { fill: rgb(127 160 255 / 0.28); } .fc .now { stroke: #3a5190; stroke-width: 1; } .fc .past { stroke: #fff; } .fc .next { stroke: #9db6ff; stroke-dasharray: 2 6; }
+
+  .agent ol { display: grid; gap: 0.42rem; margin: 0.65rem 0 0.7rem; } .agent li { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .agent li svg { flex: none; } .agent circle { fill: transparent; stroke: #5b74b8; stroke-width: 1.6; transition: fill 300ms, stroke 300ms; } .agent path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 300ms; }
+  :global([data-phase='3']) .agent circle { fill: var(--color-blue); stroke: #8fabff; transition-delay: calc(var(--n) * 520ms + 300ms); } :global([data-phase='3']) .agent li path { opacity: 1; transition-delay: calc(var(--n) * 520ms + 380ms); }
+  .bar { height: 5px; margin-top: 0.4rem; border-radius: 3px; background: #22376b; overflow: hidden; } .bar i { display: block; height: 100%; background: #8fabff; transform: scaleX(0); transform-origin: 0 50%; transition: transform 300ms; } :global([data-phase='3']) .bar i { transform: none; transition: transform 1700ms 300ms ease-in-out; }
+
+  @media (max-width: 480px) { .chip { padding-inline: 0.55rem; font-size: 0.875rem; } .stat b { font-size: 1.1875rem; } .stat { font-size: 0.875rem; white-space: nowrap; } .map header h3 { font-size: 0.875rem; } }
+
+  .note { margin-top: 0.8rem; font-size: 0.875rem; color: var(--color-muted); text-align: right; }
+
+  @media (min-width: 700px) {
+    .long { display: inline; } .short { display: none; }
+    .head { grid-template-columns: 1fr auto 1fr; } .core { grid-column: 2; grid-row: 1; margin-bottom: 0; } .head { padding-bottom: 0.9rem; }
+    .grid { grid-template-columns: repeat(12, 1fr); } .map { grid-column: span 7; } .alerts { grid-column: span 5; } .stock, .fc, .agent { grid-column: span 4; }
+  }
+</style>

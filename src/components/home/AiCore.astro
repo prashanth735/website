@@ -1,0 +1,29 @@
+---
+/** The AI core at the centre of the hero scene: SVG content, drawn around (0, 0). */
+---
+<g>
+  <defs>
+    <linearGradient id="ac-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f74ff"/><stop offset="1" stop-color="#0f36b4"/></linearGradient>
+    <linearGradient id="ac-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c4be0"/><stop offset="1" stop-color="#081f6e"/></linearGradient>
+    <linearGradient id="ac-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f6ff"/><stop offset="1" stop-color="#9dbaff"/></linearGradient>
+    <linearGradient id="ac-p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b3f9f"/><stop offset=".5" stop-color="#0d2566"/><stop offset="1" stop-color="#091a4a"/></linearGradient>
+    <radialGradient id="ac-g"><stop offset="0" stop-color="#5c8dff" stop-opacity=".75"/><stop offset=".55" stop-color="#2a5cf0" stop-opacity=".28"/><stop offset="1" stop-color="#2a5cf0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="0" cy="92" rx="260" ry="130" fill="url(#ac-g)"/>
+  <ellipse cx="0" cy="100" rx="196" ry="98" fill="none" stroke="#a9c2ff" stroke-opacity=".35" stroke-width="1.5"/>
+  <ellipse cx="0" cy="100" rx="166" ry="83" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+  <g stroke-linejoin="round">
+    <path d="M0 36 132 102 0 168-132 102Z" fill="#12307f"/><path d="M-132 102 0 168V184L-132 118Z" fill="url(#ac-p)"/><path d="M132 102 0 168V184L132 118Z" fill="#07163f"/>
+    <path d="M-132 102 0 168 132 102" fill="none" stroke="#86a8ff" stroke-width="2"/>
+    <path d="M0 26 106 79 0 132-106 79Z" fill="#1a44b4"/><path d="M-106 79 0 132V148L-106 95Z" fill="#16389a"/><path d="M106 79 0 132V148L106 95Z" fill="#0a2060"/>
+    <path d="M-106 79 0 132 106 79" fill="none" stroke="#c4d5ff" stroke-width="2.25"/>
+    <path d="M0-126 84-84 0-42-84-84Z" fill="url(#ac-t)" stroke="#fff" stroke-width="3"/>
+    <path d="M-84-84 0-42V62L-84 20Z" fill="url(#ac-l)" stroke="#a9c2ff" stroke-width="2.5"/>
+    <path d="M84-84 0-42V62L84 20Z" fill="url(#ac-r)" stroke="#6f95ff" stroke-width="2.5"/>
+    <path d="M0-42V62" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="m0-104 40 20L0-64-40-84Z" fill="none" stroke="#1b4ee4" stroke-width="3"/><path d="m0-93 18 9L0-75-18-84Z" fill="#1b4ee4"/>
+    <g fill="none" stroke="#9dbaff" stroke-width="2.5" stroke-linecap="round"><path d="M16-22 68-48M16 2 44-12V-28M16 26 68 0M44 12V36"/></g>
+    <g fill="#fff"><circle cx="68" cy="-48" r="3.6"/><circle cx="44" cy="-28" r="3.6"/><circle cx="68" cy="0" r="3.6"/><circle cx="44" cy="36" r="3.6"/></g>
+  </g>
+  <text transform="matrix(1 .5 0 1 -42 13)" text-anchor="middle" fill="#fff" font-size="58" font-weight="800" letter-spacing="-2" style="font-family:var(--font-display,Arial)">AI</text>
+</g>

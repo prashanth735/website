@@ -1,0 +1,38 @@
+---
+/**
+ * What prediction means, in one picture. Left of the line is the operation as it is now. Beyond it the same road goes on
+ * as light: the late arrival and the empty shelf that are coming, and the better route. Trucks cross from one into the other.
+ * An illustration, not a customer's data. The parent decides the size; the picture is 4:3.
+ */
+import Art from '@/components/Art.astro';
+---
+<div class="ps" data-predict role="img" aria-label="A logistics network split in two. On one side trucks, a plant and warehouses as they are now. On the other, drawn in light, what is likely next: a load arriving late, stock running short, and a better route to the warehouse.">
+  <Art id="predictNow" alt="" ready focus="50% 50%" sizes="(min-width: 1000px) 55vw, 92vw" widths={[640, 1200]} />
+  <video muted loop playsinline preload="none" tabindex="-1" data-src="/media/predict-network.mp4"></video>
+  <div class="tags" aria-hidden="true">
+    <span class="side" style="left:3.5%;top:3.5%">Now</span><span class="side" style="left:49%;top:3.5%">Likely next</span>
+    <span class="tag warm pop" style="left:67%;top:19%">Stock may run short</span>
+    <span class="tag warm pop" style="left:73%;top:46.5%">Likely to arrive late</span>
+    <span class="tag pop" style="left:74%;top:81%">Better route ready</span>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-predict]').forEach((box) => {
+    const v = box.querySelector('video')!;
+    const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saving || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    v.addEventListener('playing', () => box.classList.add('live'), { once: true });
+    new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return v.pause();
+      if (!v.src) { v.muted = true; v.src = v.dataset.src!; }
+      v.play().catch(() => {});
+    }, { rootMargin: '200px 0px' }).observe(box);
+  });
+</script>
+<style>
+  .ps { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; background: #04102c; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 500ms; } .ps:global(.live) video { opacity: 1; }
+  .tags { position: absolute; inset: 0; } span { position: absolute; font-family: var(--font-display); line-height: 1.3; white-space: nowrap; color: #fff; }
+  .side { font-size: clamp(0.875rem, 2.7cqw, 1.3rem); font-weight: 680; letter-spacing: -0.02em; text-shadow: 0 1px 10px rgb(4 12 34 / 0.9); }
+  .tag { translate: -50% -50%; padding: 0.36em 0.8em; border-radius: 0.55em; background: var(--color-blue); font-size: clamp(0.75rem, 2.1cqw, 1.0313rem); font-weight: 650; letter-spacing: -0.012em; box-shadow: 0 12px 28px -12px rgb(2 8 26 / 0.9); } .warm { background: #ffb067; color: #2b1400; }
+</style>

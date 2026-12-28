@@ -1,0 +1,97 @@
+---
+/** The operations dashboard, playing one late load from first sign to finished follow-up. */
+import OpsVisual from './OpsVisual.astro';
+import { live as c } from '@/content/home';
+---
+<section class="demo" data-live data-phase="3">
+  <div class="in">
+    <div class="copy">
+      <h2 class="h1" data-split>{c.title}</h2>
+      <p class="lead">{c.body}</p>
+      <div class="steps">
+        <div class="tabs" role="group" aria-label="Choose a step">{c.steps.map((s, i) => <button type="button" aria-pressed={i === 3 ? 'true' : 'false'} data-step={i}><i aria-hidden="true"></i>{s.name}</button>)}</div>
+        <div class="says">{c.steps.map((s, i) => <p class:list={{ show: i === 3 }} data-in={i}>{s.text}</p>)}</div>
+      </div>
+    </div>
+    <div class="vis" data-reveal><OpsVisual /></div>
+  </div>
+</section>
+<script>
+  import { gsap } from '@/scripts/gsap';
+  const root = document.querySelector<HTMLElement>('[data-live]')!;
+  const all = <T extends Element>(s: string) => [...root.querySelectorAll<T>(s)];
+  const tabs = all<HTMLButtonElement>('[data-step]');
+  const shown = all<HTMLElement>('[data-in]').map((el) => [el, el.dataset.in!.split(' ').map(Number)] as const);
+  const lit = all<HTMLElement>('[data-lit]').map((el) => [el, el.dataset.lit!.split(' ').map(Number)] as const);
+  const truck = root.querySelector('[data-truck]')!;
+  const shared = root.querySelector<SVGPathElement>('[data-shared]')!;
+  const detour = root.querySelector<SVGPathElement>('[data-new]')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The feed lines are drawn in real pixels so the travelling pulses keep an even length at any width.
+  const feed = root.querySelector<SVGSVGElement>('[data-feed]')!;
+  const lines = [...feed.querySelectorAll('path')];
+  const draw = () => {
+    const w = feed.clientWidth;
+    feed.setAttribute('viewBox', `0 0 ${w} 46`);
+    lines.forEach((p, n) => { const i = n % 4, x = w * (i + 0.5) / 4, end = w / 2 + (i - 1.5) * 34; p.setAttribute('d', `M${x} 0C${x} 30 ${end} 14 ${end} 46`); });
+  };
+  new ResizeObserver(draw).observe(feed);
+
+  // Where the load is at the start and end of each phase.
+  const legs = [[shared, 0, 0.7], [shared, 0.7, 1], [detour, 0, 0.3], [detour, 0.3, 0.92]] as const;
+  const HOLD = 4.2;
+  const pos = { t: 0 };
+  let phase = -1, turns = 0, auto = false, visible = false;
+  const clock = gsap.delayedCall(HOLD, () => { if (++turns >= 11) return rest(); go((phase + 1) % 4); clock.restart(true); }).pause();
+
+  function go(next: number) {
+    phase = next;
+    root.dataset.phase = String(next);
+    shown.forEach(([el, on]) => el.classList.toggle('show', on.includes(next)));
+    lit.forEach(([el, on]) => el.classList.toggle('lit', on.includes(next)));
+    tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === next)));
+    const [path, a, b] = legs[next];
+    const place = () => { const p = path.getPointAtLength(path.getTotalLength() * pos.t); truck.setAttribute('transform', `translate(${p.x} ${p.y})`); };
+    gsap.killTweensOf(pos);
+    pos.t = still ? b : a;
+    place();
+    if (!still) gsap.to(pos, { t: b, duration: next === 3 ? 3.4 : HOLD, ease: next === 3 ? 'power1.inOut' : 'none', onUpdate: place });
+  }
+  // It plays the story three times, then rests on the solved state. Choosing a step takes over.
+  function rest() { auto = false; clock.pause(); root.classList.remove('live', 'auto'); }
+  const sync = () => { const run = auto && visible && !document.hidden; clock.paused(!run); root.classList.toggle('live', run); };
+
+  tabs.forEach((t, i) => t.addEventListener('click', () => { rest(); go(i); }));
+  if (still) go(3);
+  else {
+    auto = true;
+    root.classList.add('auto');
+    root.style.setProperty('--hold', `${HOLD}s`);
+    go(0);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
+<style>
+  .demo { position: relative; overflow: clip; background: radial-gradient(58% 62% at 80% 62%, #cbd9ff, transparent 72%), linear-gradient(180deg, var(--color-paper), #eef3fe); }
+  .in { width: 100%; max-width: 92rem; margin-inline: auto; padding: clamp(4.5rem, 7vw, 8rem) var(--gutter); display: grid; gap: 3rem; }
+  .lead { margin-block: 1.4rem 1.8rem; max-width: 35rem; }
+  .steps { margin-top: 2.25rem; max-width: 35rem; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+  .tabs button { position: relative; padding-block: 0.85rem 0.4rem; text-align: left; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 680; letter-spacing: -0.02em; color: #5b667a; transition: color 250ms; }
+  .tabs button:hover, .tabs button[aria-pressed='true'] { color: var(--color-navy); }
+  .tabs i { position: absolute; inset: 0 0 auto; height: 3px; border-radius: 2px; background: #cbd5ec; overflow: hidden; } .tabs i::after { content: ''; position: absolute; inset: 0; background: var(--color-blue); transform: scaleX(0); transform-origin: 0 50%; }
+  .tabs [aria-pressed='true'] i::after { transform: none; }
+  .demo:global(.auto) .tabs [aria-pressed='true'] i::after { animation: fill var(--hold) linear; animation-play-state: paused; } .demo:global(.live) .tabs [aria-pressed='true'] i::after { animation-play-state: running; }
+  @keyframes fill { from { transform: scaleX(0); } }
+  .says { display: grid; } .says p { grid-area: 1 / 1; opacity: 0; visibility: hidden; color: var(--color-muted); transition: opacity 180ms; } .says p:global(.show) { opacity: 1; visibility: visible; transition: opacity 450ms 150ms; }
+  @media (min-width: 1120px) {
+    .in { grid-template-columns: minmax(0, 4.7fr) minmax(0, 7.3fr); gap: clamp(2rem, 3.4vw, 4rem); align-items: center; padding-right: calc(var(--gutter) * 0.6); }
+    .lead { font-size: clamp(1.125rem, 1.35vw, 1.375rem); }
+  }
+  /* Wide screens have room beside the page column, so the picture grows into it while the text keeps the header's edge. */
+  @media (min-width: 1640px) { .vis { margin-right: calc((100vw - 92rem) * -0.32); } }
+  /* Laptops with little height: the whole dashboard stays in view. */
+  @media (min-width: 1120px) and (max-height: 800px) { .steps { margin-top: 1.4rem; } .lead { margin-block: 0.9rem 1.2rem; font-size: 1.125rem; } .vis { zoom: 0.9; } }
+</style>

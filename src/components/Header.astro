@@ -1,0 +1,133 @@
+---
+import Wordmark from './Wordmark.astro';
+import { contact, nav } from '@/config/site';
+const { overlay = false } = Astro.props as { overlay?: boolean };
+const path = Astro.url.pathname;
+const current = (href: string) => (path === href ? 'page' : undefined);
+const inside = (n: (typeof nav)[number]) => path === n.href || Boolean(n.children?.some((c) => c.href === path));
+---
+<header class:list={['site', { over: overlay }]} data-header>
+  <div class="wrap bar">
+    <a href="/" class="brand" aria-label="Genstratum home"><Wordmark /></a>
+    <nav aria-label="Main" class="links">
+      <ul>
+        {nav.map((n, i) => (
+          <li data-group={n.children ? '' : undefined}>
+            {n.children ? (
+              <>
+                <button type="button" class:list={['top', { on: inside(n) }]} aria-expanded="false" aria-controls={`panel-${i}`}>{n.label}<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></button>
+                <div class="panel" id={`panel-${i}`}>
+                  <ul>{n.children.map((c) => <li><a href={c.href}><b>{c.label}</b><span>{c.line}</span></a></li>)}</ul>
+                  <a class="all" href={n.href} aria-current={current(n.href)}>{`View all ${n.label.toLowerCase()}`}</a>
+                </div>
+              </>
+            ) : <a class:list={['top', { on: inside(n) }]} href={n.href} aria-current={current(n.href)}>{n.label}</a>}
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <a href="/contact/" class="btn talk" aria-current={current('/contact/')}>Talk to us</a>
+    <button type="button" class="burger" aria-haspopup="dialog" aria-label="Open menu" data-open><i></i><i></i></button>
+  </div>
+</header>
+
+<dialog class="menu dark" aria-label="Menu" data-menu>
+  <div class="wrap menu-top"><Wordmark /><button type="button" class="burger x" aria-label="Close menu" data-close><i></i><i></i></button></div>
+  <nav aria-label="Mobile" class="wrap">
+    <ul class="m">
+      {nav.map((n, i) => (
+        <li style={`--i:${i}`}>
+          <a class="big" href={n.href} aria-current={current(n.href)}>{n.label}</a>
+          {n.children && <ul class="subs">{n.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
+        </li>
+      ))}
+    </ul>
+    <div class="foot"><a class="btn btn-light" href="/contact/">Talk to us</a>{contact.phone && <a class="tel" href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a>}</div>
+  </nav>
+</dialog>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]')!;
+  const groups = [...header.querySelectorAll<HTMLElement>('[data-group]')];
+
+  const set = (group: HTMLElement | null) => groups.forEach((g) => {
+    const open = g === group;
+    g.classList.toggle('is-open', open);
+    g.querySelector('button')!.setAttribute('aria-expanded', String(open));
+  });
+  let timer = 0;
+  groups.forEach((g) => {
+    const button = g.querySelector('button')!;
+    // Mouse users open on hover, so a click there must not close it again.
+    let hovering = false;
+    g.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; hovering = true; clearTimeout(timer); set(g); });
+    g.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; hovering = false; timer = window.setTimeout(() => set(null), 160); });
+    button.addEventListener('click', () => set(!hovering && g.classList.contains('is-open') ? null : g));
+    g.addEventListener('focusout', (e) => { if (!hovering && !g.contains(e.relatedTarget as Node)) set(null); });
+    g.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(null); button.focus(); } });
+    g.querySelectorAll('.panel a').forEach((a) => a.addEventListener('click', () => set(null)));
+  });
+  document.addEventListener('pointerdown', (e) => { if (!header.contains(e.target as Node)) set(null); });
+
+  const stuck = () => header.classList.toggle('stuck', scrollY > 12);
+  addEventListener('scroll', stuck, { passive: true });
+  stuck();
+
+  header.querySelector('[data-open]')!.addEventListener('click', () => { menu.showModal(); document.documentElement.style.overflow = 'hidden'; });
+  menu.querySelector('[data-close]')!.addEventListener('click', () => menu.close());
+  menu.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menu.close()));
+  matchMedia('(min-width: 1080px)').addEventListener('change', (e) => { if (e.matches && menu.open) menu.close(); });
+</script>
+
+<style>
+  .site { position: sticky; top: 0; z-index: 50; background: var(--color-paper); border-bottom: 1px solid transparent; transition: background 350ms, border-color 350ms, color 350ms; }
+  .over { margin-bottom: calc(var(--header) * -1 - 1px); }
+  .over:not(.stuck) { background: transparent; color: #fff; }
+  .over:not(.stuck) .links :is(.top, .top:hover, .top.on) { color: #fff; }
+  .over:not(.stuck) .top.on { text-decoration: underline; text-underline-offset: 0.5rem; text-decoration-thickness: 2px; }
+  .over:not(.stuck) .talk { background: #fff; color: var(--color-navy); }
+  .over:not(.stuck) .brand :global(.s) { stroke: #fff; }
+  .over:not(.stuck) :global(:focus-visible) { outline-color: #fff; }
+  .site.stuck { border-color: var(--color-line); }
+  .bar { display: flex; align-items: center; height: var(--header); gap: 1.5rem; }
+  .brand { display: flex; margin-right: auto; padding-block: 0.6rem; }
+  .links { display: none; }
+  .links > ul { display: flex; }
+  .links > ul > li { position: relative; }
+  .top { display: flex; align-items: center; gap: 0.45rem; height: 2.75rem; padding-inline: 0.95rem; font-size: 1rem; font-weight: 520; letter-spacing: -0.01em; color: var(--color-ink); white-space: nowrap; transition: color 200ms; }
+  .top svg { transition: rotate 300ms var(--ease); }
+  .top:hover, .top.on, .is-open .top { color: var(--color-blue); }
+  .is-open .top svg { rotate: 180deg; }
+  .panel { color: var(--color-ink); position: absolute; top: calc(100% + 0.65rem); left: -0.6rem; width: 23rem; padding: 0.6rem; background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius); box-shadow: 0 24px 48px -20px rgb(12 23 40 / 0.22); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity 200ms, transform 320ms var(--ease), visibility 0s 200ms; }
+  .panel::before { content: ''; position: absolute; inset: -0.8rem 0 auto; height: 0.8rem; }
+  .is-open .panel { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .panel li a { display: block; padding: 0.7rem 0.85rem; border-radius: 6px; transition: background 180ms; }
+  .panel li a:hover { background: var(--color-mist); }
+  .panel b { display: block; font-weight: 580; letter-spacing: -0.01em; }
+  .panel span { display: block; font-size: 0.9375rem; line-height: 1.4; color: var(--color-muted); }
+  .all { display: block; margin-top: 0.4rem; padding: 0.85rem 0.85rem 0.5rem; border-top: 1px solid var(--color-line); font-size: 0.9375rem; font-weight: 550; color: var(--color-blue); }
+  .talk { display: none; min-height: 2.75rem; padding: 0.5rem 1.2rem; font-size: 1rem; }
+
+  .burger { position: relative; width: 2.75rem; height: 2.75rem; margin-right: -0.6rem; }
+  .burger i { position: absolute; left: 0.6rem; right: 0.6rem; height: 2px; background: currentColor; top: calc(50% - 4px); }
+  .burger i + i { top: calc(50% + 4px); }
+  .x i, .x i + i { top: calc(50% - 1px); rotate: 45deg; }
+  .x i + i { rotate: -45deg; }
+  .menu { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .menu-top { display: flex; align-items: center; justify-content: space-between; height: var(--header); }
+  .m > li { padding-block: 0.9rem; border-bottom: 1px solid var(--color-navy-line); }
+  .big { display: block; padding-block: 0.35rem; font-family: var(--font-display); font-size: 1.75rem; font-weight: 540; letter-spacing: -0.03em; line-height: 1.2; }
+  .big[aria-current] { color: var(--color-sky); }
+  .subs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; padding-top: 0.3rem; }
+  .subs a { display: block; padding-block: 0.5rem; color: var(--color-fog); line-height: 1.35; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding-block: 1.75rem 3rem; }
+  .tel { padding-block: 0.6rem; }
+  @media (min-width: 1080px) { .links { display: block; } .talk { display: inline-flex; margin-left: 0.5rem; } .bar .burger { display: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu[open] { animation: menu 420ms var(--ease); }
+    .menu[open] .m > li { animation: enter 700ms calc(var(--i) * 45ms + 80ms) var(--ease) backwards; }
+    @keyframes menu { from { opacity: 0; transform: translateY(-14px); } }
+  }
+</style>

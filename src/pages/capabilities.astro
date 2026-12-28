@@ -1,0 +1,40 @@
+---
+import Base from '@/layouts/Base.astro';
+import SolutionVisual from '@/components/SolutionVisual.astro';
+import Services from '@/components/Services.astro';
+import Closing from '@/components/Closing.astro';
+import { capabilitiesPage as c } from '@/content/pages';
+import { solutions } from '@/content/company';
+---
+<Base title="Capabilities" description="Predictive Intelligence, Operational Optimization and Agentic AI from Genstratum, with services for supply chain optimization, logistics intelligence and manufacturing analytics." overlay>
+  <section class="daybreak"><div class="wrap hd">
+    <h1 class="display enter">{c.title.map((l) => <><span>{l}</span>{' '}</>)}</h1>
+    <div class="b"><p class="lead enter" style="--d:1">{c.body}</p>
+      <nav aria-label="On this page"><ul>{solutions.map((s, i) => <li class="enter" style={`--d:${i + 2}`}><a href={`#${s.id}`}><b class="h2">{s.name}</b><span>{s.line}</span></a></li>)}</ul></nav></div>
+  </div></section>
+  {solutions.map((s, i) => (
+    <section id={s.id} class:list={['section', 'cap', i % 2 ? 'paper' : 'white']}>
+      <div class="wrap">
+        <div class="open"><h2 class="h1" data-split>{s.name}</h2><p class="lead" data-reveal>{s.body}</p></div>
+        <div class:list={['g', { flip: i % 2 }]}>
+          <SolutionVisual kind={s.visual} />
+          <div class="x" data-reveal><h3 class="h2">{s.line}</h3><p class="quiet">{s.detail}</p><ul>{s.covers.map((t) => <li>{t}</li>)}</ul></div>
+        </div>
+      </div>
+    </section>
+  ))}
+  <section class="section dark"><div class="wrap"><div class="open"><h2 class="h1" data-split>{c.foundation.title}</h2><p class="lead" data-reveal>{c.foundation.body}</p></div>
+    <ul class="f" data-stagger>{c.foundation.items.map(([t, d]) => <li><h3 class="h3">{t}</h3><p>{d}</p></li>)}</ul></div></section>
+  <Services />
+  <Closing title="Not sure which one you need?" body="Most problems touch all three. Describe what happens today, and we will help you find the part worth solving first." />
+</Base>
+<style>
+  .hd { padding-block: calc(var(--header) + clamp(2.5rem, 6vw, 6.5rem)) clamp(4rem, 7vw, 7rem); } h1 span { display: block; }
+  .b { display: grid; gap: 2.5rem; margin-top: clamp(2rem, 4vw, 4rem); } .b .lead { max-width: 26rem; color: #fff; }
+  .hd li a { display: grid; gap: 0.3rem 2rem; padding-block: 1.4rem; border-top: 1px solid rgb(255 255 255 / 0.4); transition: border-color 250ms, padding 500ms var(--ease); } .hd li b { font-family: var(--font-display); font-weight: 660; } .hd li span { color: #e6ecfa; }
+  @media (hover: hover) { .hd li a:hover { border-color: #fff; padding-left: 0.75rem; } }
+  .g { display: grid; gap: 2.5rem; align-items: center; } .x { max-width: 34rem; } .x p { margin-top: 1rem; } .x ul { margin-top: 1.75rem; } .x li { padding-block: 0.8rem; border-top: 1px solid var(--color-line); font-weight: 520; }
+  .f { display: grid; gap: 2.25rem; } .f li { border-top: 1px solid var(--color-navy-line); padding-top: 1.4rem; } .f p { margin-top: 0.6rem; color: var(--color-fog); }
+  @media (min-width: 768px) { .f { grid-template-columns: repeat(3, 1fr); gap: 3rem; } .hd li a { grid-template-columns: 1.2fr 1fr; align-items: baseline; } }
+  @media (min-width: 1000px) { .b { grid-template-columns: 4fr 8fr; gap: 4rem; } .g { grid-template-columns: 7fr 5fr; gap: clamp(3rem, 6vw, 7rem); } .flip { grid-template-columns: 5fr 7fr; } .flip .x { order: -1; } }
+</style>

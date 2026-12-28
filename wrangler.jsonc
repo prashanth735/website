@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard if you connect a Git repository.
+  "name": "genstratum-website",
+  "compatibility_date": "2026-12-01",
+  // Static assets only. There is deliberately no "main": without Worker code,
+  // every request is a static asset request, which Cloudflare does not bill.
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+  // After the domain is active in your Cloudflare account, add a comma above and uncomment:
+  // "routes": [
+  //   { "pattern": "www.YOUR-DOMAIN", "custom_domain": true }
+  // ]
+}

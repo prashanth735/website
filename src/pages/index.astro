@@ -1,0 +1,29 @@
+---
+import Base from '@/layouts/Base.astro';
+import Hero from '@/components/home/Hero.astro';
+import HeroFilm from '@/components/home/HeroFilm.astro';
+import Statement from '@/components/home/Statement.astro';
+import Story from '@/components/home/Story.astro';
+import Work from '@/components/home/Work.astro';
+import Live from '@/components/home/Live.astro';
+import Industries from '@/components/home/Industries.astro';
+import Strategic from '@/components/home/Strategic.astro';
+import Closing from '@/components/Closing.astro';
+import { company } from '@/config/site';
+import { homeClosing } from '@/content/home';
+// The cinematic truck opening. Set PUBLIC_CINEMATIC_HERO=false to return to the original homepage hero.
+const cinematic = import.meta.env.PUBLIC_CINEMATIC_HERO !== 'false';
+---
+<Base title="Genstratum | Enterprise AI for manufacturing, logistics and supply chains" description={company.description} overlay>
+  <div class="home">
+    {cinematic ? <HeroFilm /> : <Hero />}<Statement /><Story /><Work /><Live /><Industries /><Strategic /><Closing {...homeClosing} picture="roadBend" />
+  </div>
+</Base>
+<style is:global>
+  /* The homepage's own type scale: calmer sizes and weights, so the pictures lead and headings stay easy to read. */
+  .home { --text-h1: clamp(1.95rem, 1.45rem + 1.9vw, 3.35rem); --text-h2: clamp(1.45rem, 1.25rem + 0.8vw, 2.1rem); --text-lead: clamp(1.0938rem, 1.05rem + 0.25vw, 1.25rem); }
+  .home .h1 { font-weight: 600; line-height: 1.14; letter-spacing: -0.034em; }
+  .home .h2 { font-weight: 620; letter-spacing: -0.026em; }
+  .home .display { font-size: clamp(2.2rem, 1.5rem + 2.6vw, 4.1rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.038em; }
+  .home .lead { line-height: 1.58; }
+</style>

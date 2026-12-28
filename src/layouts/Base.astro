@@ -1,0 +1,59 @@
+---
+import '@/styles/global.css';
+import display from '@/assets/fonts/plus-jakarta-sans.woff2?url';
+import text from '@/assets/fonts/inter.woff2?url';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { company, contact } from '@/config/site';
+interface Props { title: string; description: string; noindex?: boolean; /** The page opens on a dark, full-width scene: the header floats over it. */ overlay?: boolean }
+const { title, description, noindex = false, overlay = false } = Astro.props;
+const home = Astro.url.pathname === '/';
+const fullTitle = home ? title : `${title} | ${company.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL('/media/social-card.jpg', Astro.site).href;
+const org = {
+  '@context': 'https://schema.org', '@type': 'Organization', name: company.name, url: new URL('/', Astro.site).href, description: company.description,
+  ...(contact.email && { email: contact.email }), ...(contact.phone && { telephone: contact.phone }), ...(contact.linkedin && { sameAs: [contact.linkedin] }),
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#fbfaf8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={company.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A container truck on a highway at sunrise" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+    {home && <script is:inline type="application/ld+json" set:html={JSON.stringify(org)} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header overlay={overlay} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer />
+    <script>
+      import '@/scripts/motion';
+    </script>
+  </body>
+</html>
+<style>
+  .skip { position: fixed; left: 1rem; top: -5rem; z-index: 100; background: var(--color-ink); color: #fff; padding: 0.8rem 1.2rem; }
+  .skip:focus { top: 1rem; }
+  main:focus { outline: none; }
+</style>

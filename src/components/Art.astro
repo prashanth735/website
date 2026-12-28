@@ -1,0 +1,32 @@
+---
+/**
+ * Renders an image slot from src/content/images.ts and fills its parent, which decides the shape.
+ * The crop is chosen per slot, and the frame shows the picture's own tone until it has loaded.
+ * `ready` loads the picture without waiting for it to be visible: use it where a clip-path or
+ * overflow hides the picture first, because browsers never start a lazy image they consider hidden.
+ * Those pictures also decode with the paint that reveals them, so a slow machine never opens an empty frame.
+ */
+import { getImage } from 'astro:assets';
+import { images, type ImageId, type Slot } from '@/content/images';
+interface Props { id: ImageId; sizes?: string; widths?: number[]; eager?: boolean; ready?: boolean; class?: string; alt?: string; focus?: string }
+const { id, sizes = '100vw', widths = [640, 1000, 1500, 2400], eager = false, ready = false, class: cls, alt, focus } = Astro.props;
+const slot: Slot = images[id];
+// The dev server would encode every size on request and leave frames empty meanwhile, so it serves the master as is.
+const dev = import.meta.env.DEV;
+const ws = [...new Set(widths.map((w) => Math.min(w, slot.src.width)))];
+const build = async (format: 'avif' | 'webp', quality: number) =>
+  Promise.all(ws.map(async (w) => ({ w, src: (await getImage({ src: slot.src, width: w, format, quality })).src })));
+const avif = dev ? [] : await build('avif', 62);
+const webp = dev ? [{ w: slot.src.width, src: slot.src.src }] : await build('webp', 82);
+const set = (list: { w: number; src: string }[]) => list.map((i) => `${i.src} ${i.w}w`).join(', ');
+---
+<picture class:list={['art', cls]} style={`--fw:${focus ?? slot.focus[0]};--fn:${slot.focus[1]};background-color:${slot.tone}`}>
+  {avif.length > 0 && <source type="image/avif" srcset={set(avif)} sizes={sizes} />}
+  <img src={webp[Math.min(1, webp.length - 1)].src} srcset={set(webp)} sizes={sizes} width={slot.src.width} height={slot.src.height} alt={alt ?? slot.alt} loading={eager || ready ? 'eager' : 'lazy'} decoding={eager || ready ? 'sync' : 'async'} fetchpriority={eager ? 'high' : ready ? 'low' : undefined} />
+</picture>
+<style>
+  .art { display: block; width: 100%; height: 100%; overflow: hidden; }
+  img { width: 100%; height: 100%; object-fit: cover; object-position: var(--fn); transition: opacity 320ms ease; }
+  img:global(.wait) { opacity: 0; }
+  @media (min-width: 768px) { img { object-position: var(--fw); } }
+</style>

@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('../assets/fonts/plus-jakarta-sans.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('../assets/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+/* Design tokens. Blue is the system responding; amber is something that changed. Neither is decoration. */
+:root {
+  --color-paper: #fbfaf8;
+  --color-white: #ffffff;
+  --color-mist: #f0f3f9;
+  --color-ink: #111827;
+  --color-muted: #4a5568;
+  --color-line: #e0e2e8;
+  --color-navy: #071330;
+  --color-navy-2: #10214a;
+  --color-navy-line: #26386a;
+  --color-fog: #b9c6e2;
+  --color-blue: #1b4ee4;
+  --color-blue-deep: #143db8;
+  --color-blue-soft: #e4ebff;
+  --color-sky: #8fabff;
+  --color-amber: #f08a2c;
+
+  /* Daybreak: the light in the photographs, used for a few signature surfaces. */
+  --daybreak: radial-gradient(95% 80% at 100% 108%, #ffb780 0%, rgb(255 160 110 / 0.55) 26%, transparent 62%), radial-gradient(80% 90% at 62% 118%, #5f8bff 0%, transparent 70%), linear-gradient(155deg, #071330 4%, #0f2f96 58%, #1f55ec 100%);
+  --sky: radial-gradient(90% 100% at 90% 0%, #6f9bff 0%, transparent 65%), linear-gradient(160deg, #1b4ee4, #143db8);
+
+  --font-display: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+
+  --text-display: clamp(2.6rem, 1.5rem + 3.9vw, 5.75rem);
+  --text-h1: clamp(2.1rem, 1.4rem + 2.6vw, 4.1rem);
+  --text-h2: clamp(1.6rem, 1.3rem + 1.1vw, 2.5rem);
+  --text-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.55rem);
+  --text-lead: clamp(1.125rem, 1.06rem + 0.32vw, 1.375rem);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gutter: clamp(1.25rem, 4.6vw, 4.5rem);
+  --radius: 14px;
+  --header: 4.75rem;
+}
+
+@layer base {
+  html { background: var(--color-paper); scroll-padding-top: var(--header); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); color: var(--color-ink); font-size: clamp(1.0625rem, 1.02rem + 0.18vw, 1.1875rem); line-height: 1.62; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  h1, h2 { font-weight: 660; }
+  h3 { font-weight: 680; }
+  p { text-wrap: pretty; }
+  img, video, svg { display: block; max-width: 100%; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2.5px solid var(--color-blue); outline-offset: 4px; border-radius: 2px; }
+  .dark :focus-visible { outline-color: #fff; }
+  ::selection { background: var(--color-blue); color: #fff; }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: 92rem; padding-inline: var(--gutter); margin-inline: auto; }
+  .section { padding-block: clamp(5rem, 3.2rem + 6vw, 10rem); }
+  .dark { background: var(--color-navy); color: #fff; }
+  .white { background: var(--color-white); }
+  .mist { background: var(--color-mist); }
+  .daybreak { background: var(--daybreak), var(--color-navy); color: #fff; }
+
+  .display { font-size: var(--text-display); line-height: 1.04; letter-spacing: -0.046em; }
+  .h1 { font-size: var(--text-h1); line-height: 1.1; letter-spacing: -0.038em; }
+  .h2 { font-size: var(--text-h2); line-height: 1.18; letter-spacing: -0.03em; }
+  .h3 { font-size: var(--text-h3); line-height: 1.28; letter-spacing: -0.016em; }
+  .lead { font-size: var(--text-lead); line-height: 1.5; letter-spacing: -0.008em; color: var(--color-muted); }
+  .quiet { color: var(--color-muted); }
+  .dark :is(.lead, .quiet) { color: var(--color-fog); }
+  .small { font-size: 0.9375rem; line-height: 1.5; }
+
+  /* Section opening: heading left, context right. */
+  .open { display: grid; gap: 1.5rem; margin-bottom: clamp(2.75rem, 5vw, 5rem); }
+  .open h2 { max-width: 18ch; }
+  .open .lead { max-width: 34rem; }
+  @media (min-width: 900px) { .open { grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3.25rem; padding: 0.8rem 1.5rem; border-radius: 8px; font-weight: 600; line-height: 1.2; letter-spacing: -0.008em; background: var(--color-blue); color: #fff; border: 1px solid transparent; transition: background 220ms, color 220ms, border-color 220ms, transform 220ms; }
+  .btn:active { transform: scale(0.975); }
+  .btn-line { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 32%, transparent); }
+  .btn-light { background: #fff; color: var(--color-navy); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .link { display: inline-block; font-weight: 550; color: var(--color-blue); padding-block: 0.3rem; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size 420ms var(--ease); }
+  .dark .link { color: #fff; }
+  @media (hover: hover) {
+    .btn:hover { background: var(--color-blue-deep); }
+    .btn-line:hover { background: transparent; border-color: currentColor; }
+    .btn-light:hover { background: var(--color-blue-soft); }
+    .link:hover { background-size: 40% 1.5px; }
+  }
+
+  .frame { position: relative; overflow: hidden; border-radius: var(--radius); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* SplitText masks would trim descenders at tight line heights. */
+.sl { padding-bottom: 0.16em; }
+.sl-mask { margin-bottom: -0.16em; }
+
+/* First-screen entrances run in CSS, so nothing waits for a script. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: enter 1000ms calc(var(--d, 0) * 110ms + 60ms) var(--ease) backwards; }
+  @keyframes enter { from { opacity: 0; transform: translateY(26px); } }
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vt-out 180ms ease both; }
+  ::view-transition-new(root) { animation: vt-in 320ms ease both; }
+  @keyframes vt-out { to { opacity: 0; } }
+  @keyframes vt-in { from { opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

@@ -1,0 +1,33 @@
+---
+import Base from '@/layouts/Base.astro';
+import Art from '@/components/Art.astro';
+import Closing from '@/components/Closing.astro';
+import { useCasesPage as c } from '@/content/pages';
+---
+<Base title="Use cases" description="Six ordinary operational problems, from a missed delivery slot to a stock count that does not match, and how connected and predictive operations handle them earlier.">
+  <section class="mist hd"><div class="wrap">
+    <div class="i"><h1 class="h1 enter">{c.title}</h1><p class="lead enter" style="--d:1">{c.body}</p><p class="quiet small enter" style="--d:2">{c.note}</p></div>
+    <nav aria-label="Use cases on this page"><ul>{c.items.map((x, i) => <li class="enter" style={`--d:${i + 1}`}><a href={`#${x.id}`}><b>{x.name}</b><span>{x.area}</span></a></li>)}</ul></nav>
+  </div></section>
+  <div class="wrap ls">{c.items.map((x) => (
+    <article id={x.id}>
+      <div class="l"><h2 class="h1" data-split>{x.name}</h2><div class="now" data-reveal><h3>What usually happens</h3><p>{x.before}</p></div></div>
+      <div class="r">
+        <div class="frame a" data-mask><Art id={x.image} sizes="(min-width: 900px) 55vw, 92vw" widths={[640, 1000, 1500]} /></div>
+        <h3>What happens instead</h3>
+        <ol data-stagger>{x.after.map((a) => <li>{a}</li>)}<li class="who">{x.person}</li></ol>
+      </div>
+    </article>
+  ))}</div>
+  <Closing title="Which of these happened this week?" body="Or was it something else? Tell us what it was, and what you would have wanted to know an hour earlier." picture="openRoad" />
+</Base>
+<style>
+  .hd .wrap { display: grid; gap: 3rem; padding-block: clamp(2.5rem, 6vw, 6.5rem); } .i .lead { margin-block: 1.6rem 1.2rem; max-width: 33rem; } .i .small { max-width: 28rem; }
+  .hd li a { display: flex; justify-content: space-between; gap: 1.5rem; padding-block: 1.05rem; border-bottom: 1px solid #c9ced4; transition: color 220ms; } .hd li a:hover { color: var(--color-blue); } .hd li b { font-weight: 550; line-height: 1.4; } .hd li span { flex: none; color: var(--color-muted); }
+  article { display: grid; gap: 2.25rem; padding-block: clamp(4rem, 7vw, 8rem); } article + article { border-top: 1px solid var(--color-line); }
+  h2 { max-width: 13ch; } h3 { font-size: 1.125rem; letter-spacing: -0.014em; margin-bottom: 0.5rem; } .now { margin-top: 1.75rem; } .now p { max-width: 27rem; font-size: 1.125rem; color: var(--color-muted); }
+  .a { aspect-ratio: 1.75; margin-bottom: 2.25rem; }
+  ol li { position: relative; padding: 0 0 1.35rem 2.1rem; font-size: 1.1875rem; line-height: 1.45; letter-spacing: -0.01em; } ol li::before { content: ''; position: absolute; left: 0; top: 0.5rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--color-blue); } ol li:not(:last-child)::after { content: ''; position: absolute; left: 0.3rem; top: 1.45rem; bottom: -0.25rem; width: 1.5px; background: #b9c7f0; }
+  ol li:first-child::before { background: var(--color-amber); } .who { font-weight: 580; padding-bottom: 0; }
+  @media (min-width: 900px) { .hd .wrap { grid-template-columns: 6fr 6fr; gap: 5rem; align-items: end; } article { grid-template-columns: 5fr 7fr; gap: 5rem; } .l { position: sticky; top: 8rem; align-self: start; } }
+</style>

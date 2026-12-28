@@ -1,0 +1,45 @@
+---
+import Base from '@/layouts/Base.astro';
+import Art from '@/components/Art.astro';
+import SolutionVisual from '@/components/SolutionVisual.astro';
+import Closing from '@/components/Closing.astro';
+import { aiPage as c } from '@/content/pages';
+---
+<Base title="AI and Automation" description="How Genstratum uses prediction, optimization, reasoning and agents in operations, how far each decision may be automated, and where people stay in control." overlay>
+  <section class="hd dark">
+    <div class="x"><h1 class="h1 enter">{c.title}</h1><p class="lead enter" style="--d:1">{c.body}</p><div class="actions enter" style="--d:2"><a class="btn btn-light" href="/contact/">Talk to us</a><a class="btn btn-line" href="#levels">See the control levels</a></div></div>
+    <div class="pic" data-parallax><Art id="control" eager sizes="(min-width: 1000px) 50vw, 100vw" /></div>
+  </section>
+  <section class="section" id="levels"><div class="wrap">
+    <div class="open"><h2 class="h1" data-split>{c.levels.title}</h2><p class="lead" data-reveal>{c.levels.body}</p></div>
+    <div class="lv" data-reveal>
+      <fieldset><legend class="sr-only">Level of automation</legend>{c.levels.options.map((l, i) => <label><input type="radio" name="level" value={l.id} checked={i === 1} /><span>{l.label}</span></label>)}</fieldset>
+      {c.levels.options.map((l) => (
+        <div class="pn" data-level={l.id} style={`--a:${l.system.length + 1}fr;--b:${l.person.length + 2}fr`}>
+          <div class="sys"><h3 class="h2">The system</h3><ul>{l.system.map((a) => <li>{a}</li>)}</ul></div>
+          <div class="ppl"><h3 class="h2">Your people</h3><ul>{l.person.map((a) => <li>{a}</li>)}</ul></div>
+          <p>{l.note}</p>
+        </div>
+      ))}
+    </div>
+  </div></section>
+  <section class="section white"><div class="wrap kd"><div class="kh"><h2 class="h1" data-split>{c.kinds.title}</h2><SolutionVisual kind="rules" /></div>
+    <ul>{c.kinds.items.map(([t, d, e]) => <li data-reveal><h3 class="h2">{t}</h3><div><p>{d}</p><p class="e">{e}</p></div></li>)}</ul></div></section>
+  <section class="section mist"><div class="wrap"><h2 class="h1" data-split>{c.rules.title}</h2>
+    <ul class="rl" data-stagger>{c.rules.items.map(([t, d]) => <li><h3 class="h3">{t}</h3><p>{d}</p></li>)}</ul></div></section>
+  <Closing title="Which task would you hand over first?" body="It is usually small, frequent and tedious. Tell us which one, and we will talk through what an agent would need to know to take it on." />
+</Base>
+<style>
+  .hd { display: grid; } .x { padding: calc(var(--header) + 2.5rem) var(--gutter) clamp(3rem, 6vw, 6rem); align-self: center; } .x .lead { margin-block: 1.6rem 2.2rem; max-width: 34rem; } .pic { overflow: hidden; aspect-ratio: 1.25; }
+  fieldset { display: grid; gap: 0.4rem; padding: 0.4rem; background: #e6eaf4; border-radius: var(--radius); } label { position: relative; } input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  label span { display: block; padding: 0.95rem 1.2rem; border-radius: 9px; text-align: center; font-weight: 600; transition: background 250ms, color 250ms; } label:hover span { background: rgb(255 255 255 / 0.55); } input:checked + span { background: #fff; color: var(--color-blue); box-shadow: 0 1px 3px rgb(12 23 40 / 0.14); } input:focus-visible + span { outline: 2.5px solid var(--color-blue); outline-offset: 2px; }
+  .pn { display: none; gap: 0.75rem; margin-top: 0.75rem; } .pn > div { padding: clamp(1.5rem, 3vw, 2.75rem); border-radius: var(--radius); min-width: 0; } .sys { background: var(--sky); color: #fff; } .ppl { background: #fff; border: 1px solid var(--color-line); }
+  .pn ul { margin-top: 1.5rem; } .pn li { padding-block: 0.75rem; border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent); font-size: 1.125rem; line-height: 1.4; } .pn > p { margin-top: 1rem; max-width: 44rem; font-size: 1.125rem; color: var(--color-muted); }
+  .lv:has([value='suggest']:checked) [data-level='suggest'], .lv:has([value='approve']:checked) [data-level='approve'], .lv:has([value='limits']:checked) [data-level='limits'] { display: grid; }
+  .kh { display: grid; gap: 2.25rem; } .kd { display: grid; gap: 3rem; } .kd li { display: grid; gap: 0.8rem; padding-block: 2rem; border-top: 1px solid var(--color-line); } .kd p { color: var(--color-muted); } .kd .e { margin-top: 0.6rem; color: var(--color-ink); font-weight: 520; }
+  .rl { display: grid; gap: 2.25rem; margin-top: clamp(2.5rem, 4vw, 4rem); } .rl li { border-top: 2px solid var(--color-ink); padding-top: 1.2rem; } .rl p { margin-top: 0.5rem; color: var(--color-muted); }
+  @media (min-width: 640px) { fieldset { grid-template-columns: repeat(3, 1fr); } .rl { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 768px) { .pn { grid-template-columns: minmax(0, var(--a)) minmax(0, var(--b)); } .pn > div { min-height: 23rem; } .pn > p { grid-column: 1 / -1; } .kd li { grid-template-columns: 1fr 1.7fr; gap: 2rem; } }
+  @media (min-width: 1000px) { .hd { grid-template-columns: 1fr 1fr; min-height: min(100svh, 58rem); } .pic { position: relative; aspect-ratio: auto; } .pic :global(.art) { position: absolute; inset: 0; } .kd { grid-template-columns: 4.5fr 7.5fr; gap: 5rem; } .kh { position: sticky; top: 7rem; align-self: start; } .rl { grid-template-columns: repeat(4, 1fr); gap: 2.5rem; } }
+  @media (prefers-reduced-motion: no-preference) { .pn > div { animation: share 750ms var(--ease); } @keyframes share { from { opacity: 0; transform: translateY(12px); } } }
+</style>

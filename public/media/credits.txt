@@ -1,0 +1,17 @@
+Film and illustration credits
+
+The truck in the homepage opening and in the platform and prediction illustrations is built from two models,
+used under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Both were changed:
+badges and lettering removed, new paint and lights, and the trailer body replaced with a container.
+
+"Scania truck" by PAndras
+https://sketchfab.com/3d-models/59889032d0ad457c81d7e058c79eedf8
+
+"Semi Trailer" by NoblecatSoft
+https://sketchfab.com/3d-models/f507a422e9344e76934c5fbf06eb81d7
+
+The concrete mixer trucks in the "Follow one order" film use the same "Scania truck" cab, changed further: a lower
+roof, a new eight-wheel chassis, and our own drum, hopper and fittings.
+
+Sky lighting: "Kloppenheim 06 (Pure Sky)" from Poly Haven, CC0.
+Surfaces, sky and tree in the "Follow one order" film: Poly Haven, CC0.

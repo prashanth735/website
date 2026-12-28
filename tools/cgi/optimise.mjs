@@ -1,0 +1,5 @@
+/** Shrinks the exported models: merges duplicates, welds, quantises and compresses. node tools/cgi/optimise.mjs IN_DIR public/models */
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, weld, prune, meshopt } from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { readdir, stat, mkdir } from 'node:fs/promises';
+const [, , from, to] = process.argv; await MeshoptEncoder.ready; await mkdir(to, { recursive: true });
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+for (const f of (await readdir(from)).filter((x) => x.endsWith('.glb'))) { const d = await io.read(`${from}/${f}`); await d.transform(dedup(), weld(), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); await io.write(`${to}/${f}`, d); console.log(f, (await stat(`${from}/${f}`)).size, '->', (await stat(`${to}/${f}`)).size); }

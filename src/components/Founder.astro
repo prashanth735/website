@@ -1,0 +1,30 @@
+---
+/**
+ * No portrait has been supplied, so the section is set in type. To add one, register it as
+ * a slot in src/content/images.ts and pass its name: <Founder portrait="founder" />.
+ */
+import Art from '@/components/Art.astro';
+import { founder } from '@/config/site';
+import { founderText } from '@/content/home';
+import type { ImageId } from '@/content/images';
+interface Props { portrait?: ImageId }
+const { portrait } = Astro.props;
+---
+<section class="section">
+  <div class="wrap"><div class:list={['g', { has: portrait }]}>
+    {portrait && <div class="frame ph" data-mask><Art id={portrait} sizes="(min-width: 900px) 40vw, 92vw" /></div>}
+    <div class="who daybreak"><h2 class="display" data-split>{founder.name}</h2><p class="role">{founder.role}</p></div>
+    <div class="txt" data-reveal>
+      <p class="lead">{founderText}</p>
+      <dl>{founder.credentials.map((c) => <div><dt>{c.title}</dt><dd>{c.place}</dd></div>)}</dl>
+    </div>
+  </div></div>
+</section>
+<style>
+  .g { display: grid; overflow: hidden; border-radius: 18px; background: #fff; border: 1px solid var(--color-line); } .who { display: flex; flex-direction: column; justify-content: end; min-height: 20rem; padding: clamp(1.6rem, 4vw, 4rem); } .txt { padding: clamp(1.6rem, 4vw, 4rem); } .ph { aspect-ratio: 0.85; }
+  .role { margin-top: 1rem; font-size: var(--text-h3); letter-spacing: -0.015em; }
+  .txt .lead { color: var(--color-ink); }
+  dl { margin-top: 2.25rem; } dl div { display: grid; gap: 0.1rem; padding-block: 1.1rem; border-top: 1px solid #c9ced4; } dt { font-weight: 580; } dd { color: var(--color-muted); }
+  @media (min-width: 640px) { dl div { grid-template-columns: 1fr 1.3fr; } }
+  @media (min-width: 900px) { .g { grid-template-columns: 1fr 1fr; } .who { min-height: 30rem; } .txt { align-self: center; } .has { grid-template-columns: 4fr 7fr; } .has .ph { grid-row: 1 / 3; aspect-ratio: auto; } }
+</style>

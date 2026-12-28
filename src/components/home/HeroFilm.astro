@@ -1,0 +1,160 @@
+---
+/**
+ * The cinematic opening, on when PUBLIC_CINEMATIC_HERO is not "false" (Hero.astro is the version without it).
+ * A truck comes round a mountain bend, passes the lens, and its container wipes the picture into a shot that never ends.
+ * Three videos: the opening, then two copies of the endless shot that take turns, so the next one is always ready
+ * on its first frame and the truck keeps moving. Nothing here holds back scrolling or the header.
+ * Visitors who prefer reduced motion or save data, and browsers that refuse autoplay, get the still and the full page.
+ * The drawing uses the film's 1920 x 1080 coordinates.
+ */
+import Art from '@/components/Art.astro';
+import { hero } from '@/content/home';
+const SHIFT = 173; // the endless shot was framed this far to the right, to leave room for the words
+---
+<section class="hero dark" data-hero>
+  <div class="film" data-film>
+    <div class="first"><Art id="introFirst" alt="" eager focus="50% 0%" sizes="(min-width: 900px) max(100vw, 178vh), 180vw" /></div>
+    <div class="still"><Art id="heroStill" focus="50% 0%" sizes="(min-width: 900px) max(100vw, 178vh), 180vw" /></div>
+    <video muted playsinline preload="none" aria-hidden="true" tabindex="-1" data-intro data-wide="/media/truck-opening.mp4" data-small="/media/truck-opening-small.mp4"></video>
+    <video muted playsinline preload="none" aria-hidden="true" tabindex="-1" data-loop data-wide="/media/truck-endless.mp4" data-small="/media/truck-endless-small.mp4"></video>
+    <video muted playsinline preload="none" aria-hidden="true" tabindex="-1" data-loop data-wide="/media/truck-endless.mp4" data-small="/media/truck-endless-small.mp4"></video>
+    <i class="shade" aria-hidden="true"></i>
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs><linearGradient id="h-road" x1="1" x2="0"><stop offset="0" stop-color="#8fb0ff" stop-opacity="0" /><stop offset=".45" stop-color="#8fb0ff" stop-opacity=".85" /><stop offset="1" stop-color="#fff" /></linearGradient></defs>
+      <g transform={`translate(${SHIFT} 0)`}><g data-follow>
+        <path class="road" d="M1850 657C1760 652 1660 668 1560 684S1330 716 1240 727" stroke="url(#h-road)" />
+        <path class="pulse" pathLength="100" d="M1850 657C1760 652 1660 668 1560 684S1330 716 1240 727" />
+        {hero.signals.map((s, i) => (
+          <g class="sig" style={`--n:${i}`}>
+            <path class="stem" pathLength="1" d={s.stem} />
+            <circle class:list={['halo', { warm: s.warm }]} cx={s.at[0]} cy={s.at[1]} r="17" /><circle class:list={['dot', { warm: s.warm }]} cx={s.at[0]} cy={s.at[1]} r="7" />
+            <g class="lab"><rect x={s.box[0]} y={s.box[1]} width={s.box[2]} height="84" rx="14" /><text class="n" x={s.box[0] + 24} y={s.box[1] + 37}>{s.name}</text><text class="t" x={s.box[0] + 24} y={s.box[1] + 65}>{s.text}</text></g>
+          </g>
+        ))}
+      </g></g>
+    </svg>
+  </div>
+  <div class="wrap in">
+    <div class="copy" data-copy>
+      <p class="who up">{hero.who}</p>
+      <h1>{hero.title.map((l, i) => <><span class="up" style={`--d:${i + 1}`}>{l}</span>{' '}</>)}</h1>
+      <p class="lead up" style="--d:4">{hero.body}</p>
+      <div class="actions up" style="--d:5"><a class="btn" href={hero.primary.href}>{hero.primary.label}</a><a class="btn btn-line" href={hero.secondary.href}>{hero.secondary.label}</a></div>
+    </div>
+  </div>
+</section>
+<script>
+  import { gsap, MOTION } from '@/scripts/gsap';
+  const root = document.querySelector<HTMLElement>('[data-hero]')!;
+  const intro = root.querySelector<HTMLVideoElement>('[data-intro]')!, loops = [...root.querySelectorAll<HTMLVideoElement>('[data-loop]')], follow = root.querySelector('[data-follow]')!;
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  // How the endless shot lines up with the opening, set when both were rendered.
+  const REVEAL = 6.9, START = 38 / 30;
+
+  const reveal = () => root.classList.add('ready');
+  const still = () => { root.classList.remove('film-on'); root.classList.add('is-still', 'ready'); };
+
+  if (!matchMedia(MOTION).matches || saving) still();
+  else {
+    root.classList.add('film-on');
+    const wide = matchMedia('(min-width: 900px)').matches;
+    let live: HTMLVideoElement | null = null, visible = true, given = false, handing = false;
+    const all = [intro, ...loops];
+    const load = (v: HTMLVideoElement) => { if (v.src) return; v.muted = true; v.preload = 'auto'; v.src = wide ? v.dataset.wide! : v.dataset.small!; };
+    // The outgoing film keeps its last frame on screen until the incoming one has painted, so there is no gap to see.
+    const show = (v: HTMLVideoElement) => {
+      const before = live; live = v;
+      const swap = () => {
+        all.forEach((x) => x.classList.toggle('top', x === v));
+        root.classList.toggle('endless', v !== intro);
+        handing = false;
+        if (before && before !== v) { before.pause(); if (before !== intro) before.currentTime = 0; }
+      };
+      if (typeof v.requestVideoFrameCallback === 'function') v.requestVideoFrameCallback(swap); else (v as HTMLVideoElement).addEventListener('timeupdate', swap, { once: true });
+      return v.play();
+    };
+    const play = (v: HTMLVideoElement) => show(v).catch(() => { if (!document.hidden && visible && !given) { given = true; still(); } });
+    // The next film starts a frame before this one runs out; 'ended' is the safety net.
+    const advance = () => { if (handing || !live) return; handing = true; if (live === intro) reveal(); play(live === loops[0] ? loops[1] : loops[0]); };
+    all.forEach((v) => v.addEventListener('ended', () => { if (v === live) advance(); }));
+    gsap.ticker.add(() => { if (live && !live.paused && live.duration - live.currentTime < 0.04) advance(); });
+    intro.addEventListener('timeupdate', () => { if (intro.currentTime > 2.5) loops.forEach(load); if (intro.currentTime >= REVEAL) reveal(); });
+    all.forEach((v) => v.addEventListener('error', () => { if (v === live) still(); }));
+
+    // The opening plays on arrival. Coming back from another page of the site, the truck is simply already on the road.
+    const from = document.referrer && new URL(document.referrer).origin === location.origin;
+    const kind = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (scrollY > innerHeight * 0.5 || (from && kind !== 'reload')) { root.classList.add('skip'); loops.forEach(load); reveal(); play(loops[0]); }
+    else {
+      load(intro); play(intro);
+      if (!wide) reveal(); // on phones the words sit below the film, so there is nothing to wait for
+      // Anyone who starts using the page gets the words at once; the film carries on behind them.
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, reveal, { once: true, passive: true }));
+      // On a slow connection the page does not wait for the film.
+      setTimeout(() => { if (intro.currentTime < 0.1) reveal(); }, 3500);
+    }
+    // Off screen or in a hidden tab the film rests, and picks up exactly where it was.
+    const sync = () => { if (!live || given) return; if (visible && !document.hidden) { if (live.paused && !live.ended) live.play().catch(() => {}); } else live.pause(); };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+
+    // The camera of the endless shot drifts on an eight second cycle; the labels repeat the move, so they stay on the truck.
+    gsap.ticker.add(() => {
+      if (!live || live === intro || live.paused) return;
+      const a = (live.currentTime + START) * Math.PI / 4, z = 1.03 + 0.012 * Math.sin(a);
+      follow.setAttribute('transform', `matrix(${z} 0 0 ${z} ${(1 - z) * 1180 + 9 * Math.sin(a + 0.8)} ${(1 - z) * 600 + 4 * Math.sin(a + 2.1)})`);
+    });
+  }
+  gsap.matchMedia().add(`${MOTION} and (min-width: 900px)`, () => {
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: 0.4 } });
+    tl.to(root.querySelector('[data-film]'), { yPercent: 12, scale: 1.04 }, 0).fromTo(root.querySelector('[data-copy]'), { y: 0, opacity: 1 }, { y: -70, opacity: 0.1, immediateRender: false }, 0);
+  });
+</script>
+<style>
+  .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100svh; }
+  .film { position: relative; aspect-ratio: 1; max-height: 62svh; width: 100%; flex: none; margin-bottom: -5.5rem; z-index: -1; overflow: hidden; }
+  .first, .still, .film video { position: absolute; inset: 0; width: 100%; height: 100%; } .film video { object-fit: cover; object-position: 50% 0; visibility: hidden; } .film video:global(.top) { visibility: visible; z-index: 1; }
+  .film :global(img) { object-position: 100% 0; }
+  .still { display: none; } .hero:global(.is-still) .still { display: block; } .hero:global(.is-still) :is(.first, video) { display: none; } .hero:global(.skip) .first { opacity: 0; }
+  :global(html:not(.js)) .still { display: block; } :global(html:not(.js)) .first { display: none; }
+  @media (prefers-reduced-motion: reduce) { .still { display: block; } .first { display: none; } }
+  .shade { position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgb(7 19 48 / 0.55), transparent 24%, transparent 58%, var(--color-navy) 97%); }
+  .film svg { display: none; }
+
+  .in { position: relative; padding-block: 0 4.5rem; }
+  .who { margin-bottom: 0.9rem; font-size: 1rem; line-height: 1.45; font-weight: 550; letter-spacing: -0.01em; color: #fff; }
+  h1 { font-size: clamp(2.35rem, 10.2vw, 4rem); line-height: 1.07; letter-spacing: -0.042em; font-weight: 620; } h1 span { display: block; }
+  .lead { margin-block: 1.2rem 1.7rem; max-width: 34rem; color: #e3eafb; }
+
+  @media (min-width: 640px) and (max-width: 899px) { .film { aspect-ratio: 1.25; } }
+  @media (min-width: 900px) {
+    .hero { min-height: max(100svh, 46vw, 38rem); justify-content: center; }
+    .film { position: absolute; inset: 0; width: auto; aspect-ratio: auto; max-height: none; margin: 0; transform-origin: 60% 0; }
+    .film :global(img) { object-position: 50% 0; }
+    .shade { background: linear-gradient(90deg, rgb(7 19 48 / 0.94), rgb(7 19 48 / 0.62) 23%, rgb(7 19 48 / 0.42) 40%, rgb(7 19 48 / 0) 56%), linear-gradient(180deg, rgb(7 19 48 / 0.6), transparent 20%, transparent 74%, rgb(7 19 48 / 0.72)); }
+    /* During the opening only the header needs a little help; the rest of the shade arrives with the words. */
+    .film::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgb(7 19 48 / 0.6), transparent 18%); }
+    .in { padding-block: calc(var(--header) + 1.5rem) 3rem; }
+    .copy { max-width: min(46vw, 44rem); }
+    h1 { font-size: min(4.4vw, 9.6svh, 5.1rem); white-space: nowrap; } .lead { max-width: min(37vw, 33rem); font-size: clamp(1.0625rem, 1.3vw, 1.3125rem); }
+  }
+  @media (min-width: 1200px) and (min-aspect-ratio: 3/2) {
+    .film svg { display: block; position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; max-width: none; }
+    .road, .pulse, .stem { fill: none; stroke-linecap: round; } .road { stroke-width: 5; } .pulse { stroke: #fff; stroke-width: 8; stroke-dasharray: 5 200; stroke-dashoffset: 6; } .stem { stroke: #fff; stroke-width: 2; stroke-dasharray: 1; }
+    .dot { fill: #fff; stroke: var(--color-blue); stroke-width: 4; } .dot.warm { stroke: var(--color-amber); } .halo { fill: #8fb0ff; opacity: 0.5; } .halo.warm { fill: #ffb067; }
+    .lab rect { fill: #0a1c48; fill-opacity: 0.84; stroke: #c4d5ff; stroke-opacity: 0.4; } .n { font-family: var(--font-display); font-size: 24px; font-weight: 680; letter-spacing: -0.02em; fill: #fff; } .t { font-family: var(--font-sans); font-size: 19px; letter-spacing: -0.01em; fill: #cfdcfb; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* One score: the words arrive while the container fills the frame, the labels once the endless shot has settled. */
+    :global(.js) .hero:not(.ready) .up { opacity: 0; transform: translateY(26px); animation: words 900ms 11s forwards; } @keyframes words { to { opacity: 1; transform: none; } }
+    .hero:global(.ready) .up { opacity: 1; transform: none; transition: opacity 900ms calc(var(--d, 0) * 95ms), transform 1200ms calc(var(--d, 0) * 95ms) var(--ease); }
+    :global(.js) .hero:not(.ready) .shade { opacity: 0; } .hero:global(.ready) .shade { opacity: 1; transition: opacity 1300ms ease; }
+    .film svg { opacity: 0; } .hero:global(.endless) .film svg, .hero:global(.is-still) .film svg { opacity: 1; }
+    .hero:global(.endless) .stem { animation: stem 700ms calc(var(--n) * 800ms + 1100ms) ease-in-out backwards; } @keyframes stem { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .hero:global(.endless) .lab { animation: lab 800ms calc(var(--n) * 800ms + 1450ms) var(--ease) backwards; } @keyframes lab { from { opacity: 0; transform: translateY(12px); } }
+    .hero:global(.endless) :is(.dot, .halo) { animation: lab 500ms calc(var(--n) * 800ms + 950ms) backwards; }
+    .hero:global(.endless) .road { animation: fade 1200ms 900ms backwards; } @keyframes fade { from { opacity: 0; } }
+    .hero:global(.endless) .pulse { animation: run 3.2s 2.2s linear infinite; } @keyframes run { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -100; } }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 899px) { :global(.js) .hero:not(.ready) .shade { opacity: 1; } }
+</style>

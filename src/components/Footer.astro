@@ -1,0 +1,39 @@
+---
+import Wordmark from './Wordmark.astro';
+import { company, contact, nav } from '@/config/site';
+const year = new Date().getFullYear();
+const cols = [
+  { title: 'Company', links: [{ href: '/platform/', label: 'Platform' }, { href: '/ai-automation/', label: 'AI and Automation' }, { href: '/use-cases/', label: 'Use cases' }, { href: '/about/', label: 'About' }, { href: '/contact/', label: 'Contact' }] },
+  { title: 'Capabilities', links: nav[1].children!.slice(0, 3) },
+  { title: 'Industries', links: nav[2].children! },
+];
+---
+<footer class="dark">
+  <div class="wrap top">
+    <div class="id"><a href="/" aria-label="Genstratum home"><Wordmark /></a><p class="quiet">{company.tagline}</p></div>
+    <nav aria-label="Footer">
+      {cols.map((c) => <div><h2>{c.title}</h2><ul>{c.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></div>)}
+    </nav>
+  </div>
+  <address class="wrap reach">
+    {contact.phone && <div><span class="quiet">Phone</span><a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a></div>}
+    {contact.email && <div><span class="quiet">Email</span><a href={`mailto:${contact.email}`}>{contact.email}</a></div>}
+    {contact.address && <div><span class="quiet">Registered office</span><p>{contact.address.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p></div>}
+    {contact.linkedin && <div><span class="quiet">Follow</span><a href={contact.linkedin} rel="noopener">LinkedIn</a></div>}
+  </address>
+  <div class="wrap base quiet"><p>© {year} {company.name}. All rights reserved.</p><p>Images and examples are illustrative.</p></div>
+</footer>
+<style>
+  .top { display: grid; gap: 3rem; padding-block: clamp(4rem, 6vw, 6rem) 3.5rem; }
+  .id p { margin-top: 1.2rem; max-width: 19rem; }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 2rem; }
+  h2 { font-family: var(--font-sans); font-size: 1rem; font-weight: 580; margin-bottom: 0.8rem; }
+  li a { display: inline-block; padding-block: 0.36rem; color: var(--color-fog); transition: color 200ms; }
+  a:hover { color: #fff; }
+  .reach { display: grid; gap: 1.75rem; padding-block: 2.25rem; font-style: normal; }
+  .reach div { border-top: 1px solid var(--color-navy-line); padding-top: 1.1rem; }
+  .reach span { display: block; font-size: 0.9375rem; margin-bottom: 0.25rem; }
+   .base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 2rem; padding-block: 1.5rem 2.25rem; font-size: 0.9375rem; }
+  @media (min-width: 768px) { nav { grid-template-columns: repeat(3, 1fr); } .reach { grid-template-columns: auto auto 1fr; gap: 2rem; } .reach div { padding-right: 1rem; } }
+  @media (min-width: 1000px) { .top { grid-template-columns: 5fr 8fr; } }
+</style>
