@@ -1,23 +1,26 @@
 /** The live scene behind "Follow one order". `frame(p)` draws the story at scroll position p, from 0 to 1; time keeps running on its own, so the place is alive even when nobody scrolls. */
 import * as THREE from 'three';
-import { AIR, PERIOD, SUN, clamp, forget, hex, instanced, mix, noiseTexture, place, random, shadowOf, shadowSamples, smooth, uniforms } from './kit';
-import { FRONT_AXLE, TRAILER_AXLE, Truck, carParts, parkedTruck, vehicleMaterials } from './truck';
+import { AIR, PERIOD, SUN, caster, clamp, forget, hex, instanced, mix, noiseTexture, place, random, shadowOf, shadowSamples, smooth, uniforms } from './kit';
+import { FRONT_AXLE, TRAILER_AXLE, Truck, carParts, parkedTruck, truckShape, vehicleMaterials } from './truck';
 import { Land, bend, landMaterials } from './land';
 import { AISLE, DOCK_Z, END, GATE, TURN, aisle, dockX, track } from './path';
 import { Site, siteMaterials } from './site';
-import { Fx, GREEN, WARM, contactMaterial, type FxState } from './fx';
+import { Fx, GREEN, WARM, type FxState } from './fx';
+import { CAR_PADS, Contacts, TRACTOR_PADS, TRAILER_PADS } from './contact';
 import { Post } from './post';
 
 const rest = () => new Promise<void>((r) => { setTimeout(r); });
+/** Resolves when the graphics chip has finished what it was given, without holding up the page. */
+const settled = async (gl: THREE.WebGLRenderer) => { const c = gl.getContext() as WebGL2RenderingContext, s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); for (let i = 0; s && i < 300 && c.getSyncParameter(s, c.SYNC_STATUS) !== c.SIGNALED && !c.isContextLost(); i++) await new Promise((r) => { setTimeout(r, 16); }); c.deleteSync(s); };
 type V = [number, number, number];
 interface Key { p: number; eye: V; look: V; fov: number; /** Coordinates are measured from the truck. */ ride?: boolean }
 /** One unbroken camera move. */
 const KEYS: Key[] = [
-  { p: -0.05, ride: true, eye: [21, 1.5, 8.2], look: [1, 2.1, 0.4], fov: 34 },
-  { p: 0, ride: true, eye: [17.5, 1.35, 7.4], look: [1, 2.1, 0.4], fov: 34 },
-  { p: 0.065, ride: true, eye: [10.5, 1.15, 8.0], look: [0.2, 1.9, 0], fov: 40 },
-  { p: 0.13, ride: true, eye: [0, 2.6, 17], look: [0.5, 2, 0], fov: 44 },
-  { p: 0.19, ride: true, eye: [-31, 9.5, 9.5], look: [9, 1, 0.5], fov: 40 },
+  { p: -0.05, ride: true, eye: [38, 8.6, -6.6], look: [0, 2.6, 0.6], fov: 32 },
+  { p: 0, ride: true, eye: [33, 7, -6.6], look: [0, 2.6, 0.6], fov: 32 },
+  { p: 0.065, ride: true, eye: [13.5, 2.3, -6.4], look: [0.6, 2, 0], fov: 38 },
+  { p: 0.13, ride: true, eye: [8.4, 1.9, -6.7], look: [-0.6, 1.95, 0], fov: 50 },
+  { p: 0.19, ride: true, eye: [-25, 13.5, -12], look: [9, 0.6, 1], fov: 42 },
   { p: 0.27, ride: true, eye: [-60, 33, -19], look: [70, 0, 10], fov: 40 },
   { p: 0.34, ride: true, eye: [-56, 26, -24], look: [58, 0, 14], fov: 38 },
   { p: 0.4, eye: [992, 22, -30], look: [1106, 0, 30], fov: 42 },
@@ -43,36 +46,35 @@ const between = (p: number, k: 1 | 2) => { let i = RUN.findIndex((r) => r[0] > p
 export type Spot = 'truck' | 'site' | 'dock2' | 'dock4' | 'ghost' | 'queue' | 'carrier' | 'office' | 'customer';
 export interface World { frame(p: number, dt: number): void; resize(w: number, h: number, dpr: number): void; spot(k: Spot): { x: number; y: number; seen: boolean }; speed(): number; dispose(): void; }
 
-export async function createWorld(canvas: HTMLCanvasElement, phone: boolean): Promise<World> {
+export async function createWorld(canvas: HTMLCanvasElement, phone: boolean, density: number): Promise<World> {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-  gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false; gl.info.autoReset = false; gl.debug.checkShaderErrors = false;
+  gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.2; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false; gl.info.autoReset = false; gl.debug.checkShaderErrors = false;
   // Three grades: phones, built-in graphics, and separate graphics cards. Each keeps the same scene and light.
   const chip = (() => { const c = gl.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); return String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); })();
   const tier = phone ? 0 : /intel|iris|uhd|radeon\(tm\) (vega|graphics)|radeon graphics|mali|adreno|powervr|swiftshader/i.test(chip) || !chip ? 1 : 2, light = tier === 0;
   // Built-in graphics get three filtered shadow samples at fixed offsets in place of five turned ones.
   if (tier < 2) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/float phi = interleavedGradientNoise[\s\S]*?\) \* 0\.2;/, 'shadow = (texture(shadowMap, vec3(shadowCoord.xy + vec2(-0.6, -0.35) * radius, shadowCoord.z)) + texture(shadowMap, vec3(shadowCoord.xy + vec2(0.6, -0.35) * radius, shadowCoord.z)) + texture(shadowMap, vec3(shadowCoord.xy + vec2(0.0, 0.7) * radius, shadowCoord.z))) / 3.0;');
   uniforms.uNoise.value = noiseTexture(); await rest();
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1.6, 0.4, 5200); scene.fog = new THREE.FogExp2(0x808080, 0.00105);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1.6, 0.4, 5200); scene.fog = new THREE.FogExp2(0x808080, 0.00085);
 
-  // Sky: evening after rain, broken cloud lit from below by the sun.
+  // Sky: a clear late afternoon with thin broken cloud.
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { ...uniforms, uEnv: { value: 0 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 10.0, 1.0); gl_Position = p.xyww; }',
     fragmentShader: /* glsl */ `varying vec3 vD; uniform sampler2D uNoise; uniform float uTime, uEnv; ${AIR}
       float cloud(vec2 q){ vec2 w = (texture2D(uNoise, q * 0.35).ra - 0.5) * 0.36; return texture2D(uNoise, q * 0.42 + w).r * 0.56 + texture2D(uNoise, q * 1.1 + w * 1.6).a * 0.29 + texture2D(uNoise, q * 3.1 + w).r * 0.15; }
       void main(){ vec3 d = normalize(vD); float s = max(dot(d, SUN), 0.0), h = max(d.y, 0.0);
-        vec3 c = mix(vec3(0.24, 0.3, 0.4), vec3(0.045, 0.105, 0.25), pow(smoothstep(0.0, 0.62, h), 0.62)); c = mix(c, vec3(0.5, 0.36, 0.27), exp(-h * 9.0) * 0.5);
-        c += vec3(1.0, 0.47, 0.15) * (pow(s, 5.0) * 0.42 + pow(s, 28.0) * 1.0) * exp(-h * 1.6) + vec3(1.0, 0.7, 0.4) * pow(s, 260.0) * 3.4;
-        vec2 q = d.xz / (h + 0.13) * 0.34 + vec2(uTime * 0.0011, uTime * 0.0004); float n = cloud(q), k = smoothstep(0.44, 0.66, n) * smoothstep(0.015, 0.11, d.y);
-        vec2 toSun = normalize(SUN.xz) * 0.055; float n2 = cloud(q + toSun), lit = clamp((n - n2) * 5.5 + 0.42, 0.0, 1.0) * (1.0 - smoothstep(0.62, 0.95, n) * 0.6);
-        vec3 cc = mix(vec3(0.066, 0.085, 0.135), vec3(0.29, 0.29, 0.34), lit); cc += vec3(1.25, 0.46, 0.16) * lit * (pow(s, 2.0) * 1.05 + pow(s, 12.0) * 1.5 + 0.1); cc += vec3(1.0, 0.6, 0.3) * smoothstep(0.64, 0.47, n) * pow(s, 8.0) * 1.5;
-        c = mix(c, cc, k * 0.94); c += vec3(9.0, 5.6, 2.7) * smoothstep(0.99955, 0.99985, s) * (1.0 - k * 0.85) * (1.0 - uEnv);
+        vec3 c = mix(vec3(0.5, 0.6, 0.71), vec3(0.085, 0.2, 0.47), pow(smoothstep(0.0, 0.75, h), 0.6)); c = mix(c, vec3(0.74, 0.68, 0.6), exp(-h * 10.0) * 0.4);
+        c += vec3(1.0, 0.8, 0.56) * (pow(s, 6.0) * 0.16 + pow(s, 40.0) * 0.5 + pow(s, 260.0) * 2.2);
+        vec2 q = d.xz / (h + 0.16) * 0.3 + vec2(uTime * 0.0009, uTime * 0.0003); float n = cloud(q), k = smoothstep(0.5, 0.78, n) * smoothstep(0.02, 0.16, d.y);
+        float n2 = cloud(q + normalize(SUN.xz) * 0.05), lit = clamp((n - n2) * 4.0 + 0.55, 0.0, 1.0);
+        c = mix(c, mix(vec3(0.46, 0.52, 0.62), vec3(1.0, 0.95, 0.88), lit) * (1.0 + pow(s, 8.0) * 0.6), k * 0.8); c += vec3(14.0, 11.5, 8.0) * smoothstep(0.99955, 0.99985, s) * (1.0 - uEnv);
         c = mix(airColor(normalize(vec3(d.x, max(d.y, 0.0) , d.z))), c, smoothstep(-0.01, 0.085, d.y));
-        if (uEnv > 0.5 && d.y < 0.0) c = mix(c * 0.6, vec3(0.05, 0.046, 0.043) + vec3(0.06, 0.03, 0.012) * s, smoothstep(0.0, -0.12, d.y));
+        if (uEnv > 0.5 && d.y < 0.0) c = mix(c * 0.7, vec3(0.13, 0.135, 0.125), smoothstep(0.0, -0.1, d.y));
         gl_FragColor = vec4(c, 1.0); }`,
   })); sky.frustumCulled = false; sky.renderOrder = 10;
-  { const u = (sky.material as THREE.ShaderMaterial).uniforms, s = new THREE.Scene(); u.uEnv.value = 1; s.add(sky); const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(s, 0, 0.1, 100); scene.environment = rt.texture; scene.environmentIntensity = 0.95; u.uEnv.value = 0; pm.dispose(); } scene.add(sky);
-  const sun = new THREE.DirectionalLight(0xffbd84, 4.8); sun.castShadow = true; sun.shadow.mapSize.setScalar([1024, 1536, 2048][tier]); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; sun.layers.enable(1); scene.add(sun, sun.target);
+  { const u = (sky.material as THREE.ShaderMaterial).uniforms, s = new THREE.Scene(); u.uEnv.value = 1; s.add(sky); const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); gl.setRenderTarget(probe); const ready = gl.compileAsync(s, camera); gl.setRenderTarget(null); await ready; probe.dispose(); const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(s, 0, 0.1, 100); scene.environment = rt.texture; scene.environmentIntensity = 0.62; u.uEnv.value = 0; pm.dispose(); } scene.add(sky);
+  const sun = new THREE.DirectionalLight(0xffe0bf, 4.8); sun.castShadow = true; sun.shadow.mapSize.setScalar([2048, 2048, 4096][tier]); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; sun.layers.enable(1); scene.add(sun, sun.target, new THREE.HemisphereLight(0xbccbe0, 0x66675f, 0.5));   // one sun, one sky
   await rest();
 
   const cars = vehicleMaterials(), one = parkedTruck(); await rest();
@@ -81,19 +83,20 @@ export async function createWorld(canvas: HTMLCanvasElement, phone: boolean): Pr
   const site = new Site(siteMaterials(), cars, one); scene.add(site.group); site.reflect.forEach(shiny); await rest();
   const splitX = dockX(4) - 11, fx = new Fx(one, aisle(splitX), splitX); scene.add(fx.group); fx.ghost.position.set(dockX(5) - 2.5, 0, AISLE);
 
-  // Other traffic, with dark contact under each vehicle.
+  // Other traffic.
   const r = random(61), LANES = [[-8.05, -24], [-4.35, -31], [4.35, 29]] as const, N = light ? 9 : 16, T = light ? 3 : 5;
   const flow = Array.from({ length: N + T }, (_, i) => { const big = i >= N, [z, v] = big ? LANES[0] : LANES[i % 3]; return { big, z, v: v * (big ? 1 : 0.94 + (i % 3) * 0.02), x: 300 + (i * 1040) / (big ? T : N) + (big ? 90 : 0) + r() * 14 }; });
-  const none = place(0, -50, 0), carsMesh = instanced(carParts(), cars, Array(N).fill(none), { paint: [0x9ea3aa, 0x15181d, 0x7a1717, 0x23406e, 0xc8c8c4, 0x3a3f45].map(hex) }), bigMesh = instanced(one, cars, Array(T).fill(none), { paint: [0xb7bcc4, 0x7b2018, 0x1d3f6f, 0x2b2f35, 0xc7c2b4].map(hex), box: [0xa5a29a, 0x1f5a4a, 0x8f4a1c, 0x34507a, 0x7f8790].map(hex) });
-  for (const g of [carsMesh, bigMesh]) { scene.add(g); g.children.forEach((m) => { m.frustumCulled = false; if (tier === 2) m.layers.enable(1); }); }
-  const still = [1, 2, 3, 6, 8, 11].map((n) => place(dockX(n), 0.024, DOCK_Z - 8.2, -Math.PI / 2, 0, Math.PI / 2)).concat([0, 1, 2].map((i) => place(1212 + i * 6.5, 0.024, 55 + i * 0.9, -Math.PI / 2, 0, Math.PI / 2)));
-  const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(18.4, 4), contactMaterial(), still.length + N + T); still.forEach((m, i) => blobs.setMatrixAt(i, m)); blobs.frustumCulled = false; blobs.renderOrder = 1; scene.add(blobs);
+  const none = place(0, -50, 0), carsMesh = instanced(carParts(), cars, Array(N).fill(none), { paint: [0x9ea3aa, 0x15181d, 0x7a1717, 0x4a5a66, 0xc8c8c4, 0x3a3f45].map(hex) }), bigMesh = instanced(one, cars, Array(T).fill(none), { paint: [0xb7bcc4, 0x7b2018, 0x8b9299, 0x2b2f35, 0xc7c2b4].map(hex), box: [0xa5a29a, 0x1f5a4a, 0x8f4a1c, 0x8a8577, 0x7f8790].map(hex) }, false), bigShape = instanced(truckShape(), { shape: caster() }, Array(T).fill(none));
+  (bigShape.children[0] as THREE.InstancedMesh).instanceMatrix = (bigMesh.children[0] as THREE.InstancedMesh).instanceMatrix;
+  for (const g of [carsMesh, bigMesh, bigShape]) { scene.add(g); g.children.forEach((m) => { m.frustumCulled = false; if (tier === 2) m.layers.enable(1); }); }
+  // Everything heavy is grounded by a contact shadow: what stands still is laid once, what moves is laid every frame.
+  const still = new Contacts(400), moving = new Contacts(400); still.lay(site.pads); site.park.forEach(([x, z, a]) => { still.lay(TRACTOR_PADS, x, z, a); still.lay(TRAILER_PADS, x, z, a); }); still.send(); site.group.add(still.mesh); scene.add(moving.mesh);
 
   // Reflections in standing water: vehicles and buildings, mirrored in the ground, at under half size.
   const mirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), eye2 = new THREE.PerspectiveCamera(); eye2.layers.set(1); uniforms.uMirror.value = mirror.texture;
-  const post = new Post(gl, tier < 2 ? 2 : 4); let mirrorOn = !light;
+  const post = new Post(gl, tier < 2 ? 2 : 4); let mirrorOn = tier === 2;   // damp patches are few: elsewhere the sky alone reflects well enough
 
-  let turn = false, time = 0, s = 300, v = 21, ready = false, W = 4, H = 4, dpr = 1, scale = tier === 1 ? 0.88 : 1, sum = 0, count = 0, pixels = true, tried: { ms: number; scale: number } | null = null; const mouse = new THREE.Vector2(), aim = new THREE.Vector2();
+  let turn = false, time = 0, s = 300, v = 21, cam = 0, ready = false, W = 4, H = 4, dpr = 1, scale = tier === 1 ? 0.88 : 1, sum = 0, count = 0, pixels = true, tried: { ms: number; scale: number } | null = null; const mouse = new THREE.Vector2(), aim = new THREE.Vector2();
   const move = (e: PointerEvent) => { if (e.pointerType === 'mouse') aim.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); }; addEventListener('pointermove', move, { passive: true });
   const pos = new THREE.Vector3(), nose = new THREE.Vector3(), look = new THREE.Vector3(), a = new THREE.Vector3(), m4 = new THREE.Matrix4(); let heading = 0;
   let stale = false; const apply = () => { stale = false; const w = Math.max(2, Math.round(W * dpr * scale)), h = Math.max(2, Math.round(H * dpr * scale)); gl.setPixelRatio(1); gl.setSize(w, h, false); post.resize(w, h); mirror.setSize(Math.round(w * 0.34), Math.round(h * 0.34)); };
@@ -114,29 +117,30 @@ export async function createWorld(canvas: HTMLCanvasElement, phone: boolean): Pr
   const frame = (p: number, dt: number) => {
     time += dt; uniforms.uTime.value = time; gl.info.reset(); if (stale) apply();
     // Drive.
-    const lo = between(p, 1), hi = between(p, 2); if (!ready) { s = lo; ready = true; }
+    const lo = between(p, 1), hi = between(p, 2); if (!ready) { s = lo; cam = p; ready = true; }
     const cruise = p < 0.36 ? 21 : 6, want = s < lo ? Math.min(cruise, (lo - s) * 1.5 + 1) + (lo - s) * 1.7 : s <= hi ? cruise * clamp((hi - s) / 40) : (hi - s) * 1.8, v0 = v; v += (want - v) * (1 - Math.exp(-dt * 6)); let step = v * dt;
     if (s < lo && s + step > hi) step = hi - s; if (p > 0.5 && Math.abs(want) < 0.02) { v = want; }
-    s += step; if (p < LOOP && s > 600) { s -= PERIOD; fx.shift(-PERIOD); flow.forEach((c) => { c.x -= PERIOD; }); }
+    s += step; if (p < LOOP && s > 600) { s -= PERIOD; flow.forEach((c) => { c.x -= PERIOD; }); }
     const f = track(s, FRONT_AXLE), d = track(s, 0), t = track(s, TRAILER_AXLE), f2 = track(s, FRONT_AXLE + 0.6), h0 = Math.atan2(-(f[1] - d[1]), f[0] - d[0]), h1 = Math.atan2(-(f2[1] - f[1]), f2[0] - f[0]);
     truck.pose(f, d, t, step, clamp((v - v0) / Math.max(dt, 0.004), -9, 9), time, dt, clamp(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)), -0.6, 0.6)); heading = h0; pos.set(d[0], 0, d[1]); nose.set(d[0] + Math.cos(h0) * 5.2, 0, d[1] - Math.sin(h0) * 5.2);
-    const slow = s > 1010 ? clamp(1 - Math.abs(v) / 12) : clamp((v0 - v) * 4); truck.brake.color.setRGB(0.55, 0.03, 0.015).multiplyScalar(slow);
+    const slow = s > 1010 ? clamp(1 - Math.abs(v) / 12) : clamp((v0 - v) * 4); truck.brake.color.setRGB(0.3, 0.015, 0.008).multiplyScalar(slow);
 
     // Story lights.
-    const st = story(p); fx.update(st, s, [nose.x, nose.z], h0, truck.trailer, v, time, dt); site.arm.rotation.z = -1.42 * smooth(0.846, 0.868, p);
-    const blink = 0.7 + 0.3 * Math.sin(time * 4); site.lamps.two.color.setRGB(2.6, 0.12, 0.06); if (st.book > 0.1 && st.swap < 0.5) site.lamps.two.color.setRGB(3.6, 1.15, 0.1).multiplyScalar(blink);
-    site.lamps.four.color.copy(GREEN).multiplyScalar(2.4 * (st.swap > 0 ? 1 + 0.4 * blink : 0.9)); site.lamps.gate.color.copy(p > 0.846 ? GREEN : WARM).multiplyScalar(6); const showSite = p > LOOP; site.group.visible = showSite; site.update(time);
+    const st = story(p); fx.update(st, s, [nose.x, nose.z], h0); site.arm.rotation.z = -1.42 * smooth(0.846, 0.868, p);
+    if (st.book > 0.1 && st.swap < 0.5) site.lamps.two.color.setRGB(1.9, 0.72, 0.06); else site.lamps.two.color.setRGB(1.7, 0.07, 0.04);
+    site.lamps.four.color.setRGB(0.1, 1.7, 0.75); if (p > 0.846) site.lamps.gate.color.setRGB(0.1, 2, 0.8); else site.lamps.gate.color.setRGB(2, 0.7, 0.06); const showSite = p > LOOP; site.group.visible = showSite; site.update(time);
+    moving.reset(); moving.lay(TRACTOR_PADS, d[0], d[1], h0); moving.lay(TRAILER_PADS, d[0], d[1], truck.trailer.rotation.y);
     flow.forEach((c, i) => {
       c.x += c.v * dt; if (c.x < pos.x - 420) c.x += 1040; if (c.x > pos.x + 620) c.x -= 1040; const z = c.z + bend(c.x), ang = -Math.atan((bend(c.x + 1) - bend(c.x - 1)) / 2) + (c.v < 0 ? Math.PI : 0), k = c.big ? i - N : i;
-      m4.copy(place(c.x, 0, z, 0, ang)); ((c.big ? bigMesh : carsMesh).children[0] as THREE.InstancedMesh).setMatrixAt(k, m4); blobs.setMatrixAt(still.length + i, place(c.x - (c.big ? Math.cos(ang) * 2.95 : 0), 0.02, z + (c.big ? Math.sin(ang) * 2.95 : 0), -Math.PI / 2, 0, ang, c.big ? 1 : [0.27, 0.55, 1]));
-    }); for (const g of [carsMesh, bigMesh]) (g.children[0] as THREE.InstancedMesh).instanceMatrix.needsUpdate = true; blobs.instanceMatrix.needsUpdate = true;
+      m4.copy(place(c.x, 0, z, 0, ang)); ((c.big ? bigMesh : carsMesh).children[0] as THREE.InstancedMesh).setMatrixAt(k, m4); if (c.big) { moving.lay(TRACTOR_PADS, c.x, z, ang); moving.lay(TRAILER_PADS, c.x, z, ang); } else moving.lay(CAR_PADS, c.x, z, ang);
+    }); for (const g of [carsMesh, bigMesh]) (g.children[0] as THREE.InstancedMesh).instanceMatrix.needsUpdate = true; moving.send();
 
-    // Camera: the planned move, a breath of hand movement, and a slight answer to the pointer.
-    let fov = shot(p); mouse.lerp(aim, 1 - Math.exp(-dt * 2.5)); const dist = camera.position.distanceTo(look), sway = dist * 0.0022;
+    // Camera: the planned move, trailing the story a little as anything with weight does, a breath of hand movement, and a slight answer to the pointer.
+    cam = THREE.MathUtils.damp(cam, p, 5, dt); let fov = shot(cam); mouse.lerp(aim, 1 - Math.exp(-dt * 2.5)); const dist = camera.position.distanceTo(look), sway = dist * 0.0022;
     a.subVectors(look, camera.position).normalize().cross(camera.up).normalize(); camera.position.addScaledVector(a, mouse.x * dist * 0.05 + Math.sin(time * 0.6) * sway); camera.position.y = Math.max(0.8, camera.position.y - mouse.y * dist * 0.025 + Math.sin(time * 0.83 + 1) * sway * 0.6); look.y += Math.sin(time * 7.7) * 0.004 * clamp(v / 20) * (p < 0.18 ? 1 : 0);
     const aspect = W / H; if (aspect < 1.5) fov = Math.min(78, (2 * Math.atan((Math.tan((fov * Math.PI) / 360) * 1.5) / Math.max(aspect, 0.62)) * 180) / Math.PI);
     camera.fov = fov; camera.aspect = aspect; camera.near = clamp(camera.position.y * 0.12, 0.35, 3); const wide = aspect > 1.15; camera.setViewOffset(W, H, wide ? -W * 0.05 : 0, H * (wide ? 0.105 : 0.17), W, H); camera.lookAt(look); camera.updateMatrixWorld(); sky.position.copy(camera.position);
-    land.update(camera.position, showSite);
+    land.update(camera.position);
 
     // Shadows cover what the camera is looking at, tight when it is close.
     const reach = clamp(dist * 0.95 + camera.position.y * 0.6, 24, 120), c = sun.shadow.camera, centre = a.copy(look).lerp(camera.position, dist > 60 ? 0.15 : 0.08); centre.y = 0; if (p < 0.2) centre.lerp(pos, 0.4);
@@ -170,7 +174,7 @@ export async function createWorld(canvas: HTMLCanvasElement, phone: boolean): Pr
   const resize = (w: number, h: number, d: number) => { if (w === W && h === H && d === dpr) return; W = w; H = h; dpr = tier === 1 ? Math.min(d, 1.25) : d; apply(); };
   scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.castShadow) shadowOf(m); });
   // Compile everything before the first visible frame, so scrolling in does not stutter.
-  resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, 0.25); site.group.visible = true; await rest(); await post.warm(scene, camera, shadowSamples(scene)); frame(0.6, 0.016); await rest(); frame(0.3, 0.016); await rest(); ready = false; sum = count = 0; tried = null; pixels = true;
+  resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, density); site.group.visible = true; await rest(); await post.warm(scene, camera, shadowSamples(scene)); for (const p of [0.6, 0.3, 0.05]) { frame(p, 0.016); await settled(gl); } ready = false; sum = count = 0; tried = null; pixels = true;
   return {
     frame, resize, speed: () => Math.abs(v),
     spot: (k) => { a.set(...spots[k]()).project(camera); return { x: (a.x * 0.5 + 0.5) * W, y: (0.5 - a.y * 0.5) * H, seen: a.z < 1 && Math.abs(a.x) < 1.25 && Math.abs(a.y) < 1.3 }; },

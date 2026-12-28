@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** The highway repeats every PERIOD metres, so the truck can drive for as long as a visitor watches. */
 export const PERIOD = 300;
-export const SUN = new THREE.Vector3(-0.74, 0.235, -0.6).normalize();
+export const SUN = new THREE.Vector3(0.48, 0.4, -0.78).normalize();
 export const uniforms = {
   uTime: { value: 0 }, uNoise: { value: null as THREE.Texture | null }, uMirror: { value: null as THREE.Texture | null },
   uMirrorOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
@@ -15,8 +15,8 @@ export const AIR = /* glsl */ `
   const vec3 SUN = ${v3(SUN)};
   vec3 airColor(vec3 d) {
     float s = max(dot(d, SUN), 0.0), h = clamp(d.y * 3.0, 0.0, 1.0);
-    vec3 c = mix(vec3(0.225, 0.275, 0.365), vec3(0.13, 0.2, 0.34), h);
-    c += vec3(1.0, 0.43, 0.15) * (pow(s, 3.0) * 0.3 + pow(s, 14.0) * 0.36) * (1.0 - h * 0.55);
+    vec3 c = mix(vec3(0.47, 0.545, 0.625), vec3(0.25, 0.37, 0.56), h);
+    c += vec3(1.0, 0.72, 0.46) * (pow(s, 3.0) * 0.12 + pow(s, 14.0) * 0.18) * (1.0 - h * 0.55);
     return c;
   }
   // Haze lies in the valley: thick near the ground, thin above it.
@@ -74,7 +74,7 @@ export function noiseTexture(size = 256) {
 
 export interface Surface {
   /** GLSL with access to: col, rgh, met, hgt (metres of relief), emi, wet, and vW (world), vL (local), vUv2 (metres). */
-  body: string; vertex?: string; pars?: string; foliage?: boolean; mirror?: boolean; bump?: boolean; key: string;
+  body: string; vertex?: string; pars?: string; foliage?: boolean; mirror?: boolean; /** Reflections keep their full strength however clear the pane is. */ glass?: boolean; bump?: boolean; key: string;
 }
 /** Adds detail to a standard material in the shader, so there are no image textures to download. */
 export function surface<T extends THREE.MeshStandardMaterial>(mat: T, s: Surface): T {
@@ -94,6 +94,7 @@ export function surface<T extends THREE.MeshStandardMaterial>(mat: T, s: Surface
     if (s.bump) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
         vec3 g = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2); normal = normalize(max(abs(det), 1e-9) * normal - g); }`);
+    if (s.glass) f = f.replace('#include <opaque_fragment>', 'float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 4.0); diffuseColor.a = clamp(opacity + edge * 0.6, 0.0, 1.0);\n#include <opaque_fragment>');
     if (s.mirror) f = f.replace('#include <opaque_fragment>', `
       if (uMirrorOn > 0.5) { vec3 V = normalize(vViewPosition); vec3 up = normalize((viewMatrix * vec4(0.0,1.0,0.0,0.0)).xyz);
         vec2 q = gl_FragCoord.xy / uRes; vec2 off = (normal - up).xy * 0.5 + (texture2D(uNoise, vW.xz * 0.7).rg - 0.5) * 0.02 * rgh;
@@ -119,7 +120,7 @@ export const place = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s: number | [
 export class Parts {
   private groups = new Map<string, THREE.BufferGeometry[]>();
   add(key: string, source: THREE.BufferGeometry, at?: THREE.Matrix4, color: RGB = WHITE, shade?: (x: number, y: number, z: number) => number) {
-    const g = source.index ? source.toNonIndexed() : source.clone();
+    const g = source.clone(); if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));   // shared corners are drawn once
     for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
     if (at) { g.applyMatrix4(at); if (at.determinant() < 0) flip(g); }
     const p = g.attributes.position, c = new Float32Array(p.count * 3);
@@ -139,9 +140,7 @@ export class Parts {
   merge(other: Parts, at: THREE.Matrix4) { other.groups.forEach((list, key) => list.forEach((g) => { const c = g.clone().applyMatrix4(at); if (!this.groups.has(key)) this.groups.set(key, []); this.groups.get(key)!.push(c); })); return this; }
   build() { const out: Record<string, THREE.BufferGeometry> = {}; this.groups.forEach((list, key) => { out[key] = mergeGeometries(list)!; out[key].computeBoundingSphere(); }); return out; }
 }
-function flip(g: THREE.BufferGeometry) {
-  for (const a of Object.values(g.attributes) as THREE.BufferAttribute[]) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const x = a.array[(i + 1) * a.itemSize + k]; a.array[(i + 1) * a.itemSize + k] = a.array[(i + 2) * a.itemSize + k]; a.array[(i + 2) * a.itemSize + k] = x; }
-}
+function flip(g: THREE.BufferGeometry) { const a = g.index!.array; for (let i = 0; i < a.length; i += 3) { const x = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = x; } }
 
 /** A skin through a grid of points; `at(u, v)` gives a point for u, v in 0..1. */
 export function skin(nu: number, nv: number, at: (u: number, v: number) => [number, number, number], uvAt?: (u: number, v: number, p: [number, number, number]) => [number, number]) {
@@ -179,6 +178,8 @@ export function shadowSamples(root: THREE.Object3D) {
 }
 /** The caches belong to one scene; a new scene starts clean. */
 export const forget = () => { twins.forEach((m) => m.dispose()); depths.forEach((m) => m.dispose()); twins.clear(); depths.clear(); };
+/** Casts a simple shape's shadow in place of a detailed one's, and is never seen itself. */
+export const caster = () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 /** Many copies of one thing in as few draw calls as it has materials. */
 export function instanced(geo: Record<string, THREE.BufferGeometry>, mats: Record<string, THREE.Material>, matrices: THREE.Matrix4[], colors?: Record<string, RGB[]>, shadow = true) {
   const group = new THREE.Group();

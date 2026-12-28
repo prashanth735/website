@@ -41,9 +41,9 @@ export const story = {
   /** Short labels in the scene. The shipment is an example. */
   scene: {
     truck: [['Live position', 'On route'], ['ETA', '10:28'], ['ETA', '10:28'], ['ETA 10:52', '22 min late'], ['ETA 10:52', 'New slot proposed']],
-    site: ['Distribution center', 'Dock 2 at 10:30'], ghost: ['Predicted 10:52', 'No free dock'], queue: '3 trucks waiting',
-    dock2: ['Dock 2', 'Booked 10:30', 'Still unloading'], dock4: ['Dock 4', 'Free at 11:00', 'Booked 11:00'],
-    ask: 'Waiting for your approval', approved: 'Approved by your team', change: ['Dock 2, 10:30', 'Dock 4, 11:00'],
+    site: ['Distribution center', 'Dock 02 at 10:30'], ghost: ['Predicted 10:52', 'No free dock'], queue: '3 trucks waiting',
+    dock2: ['Dock 02 · Occupied', 'Booked 10:30', 'Still unloading'], dock4: [['Dock 04 · Available', 'Free at 11:00'], ['Dock 04 · Reserved', 'Booked 11:00']],
+    ask: 'Waiting for your approval', approved: 'Reroute approved', change: ['Dock 02, 10:30', 'Dock 04, 11:00'],
     done: [['Carrier', 'New dock and time sent'], ['Shipment', 'Updated in every system'], ['Customer', 'Told about the new time']],
   },
 };

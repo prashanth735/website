@@ -1,7 +1,7 @@
 /** The highway and the valley it runs through. Built in 300 m pieces that repeat, so near detail is stored once and drawn many times. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AIR, PERIOD, Parts, SUN, canvasTexture, clamp, hex, instanced, mix, place, random, skin, smooth, surface, uniforms, type RGB } from './kit';
+import { PERIOD, Parts, SUN, canvasTexture, clamp, instanced, mix, place, random, skin, smooth, surface, type RGB } from './kit';
 
 /** The road bends gently on the open stretch and straightens before the distribution center. */
 export const bend = (x: number) => (x < 900 ? 6 * (1 - Math.cos((x / PERIOD) * Math.PI * 2)) : 0);
@@ -27,32 +27,34 @@ function leafTexture() {
     }
   });
 }
+/** Kinds: 0 spreading, 1 tall and narrow, 2 an open crown in tiers, 3 a shrub. Every crown is several masses of leaves, so no outline is a ball. */
 function tree(kind: number, cards: number) {
-  const p = new Parts(), r = random(20 + kind), tall = kind === 1, crown = new THREE.Vector3(0, tall ? 5.6 : 5.4, 0), size = tall ? new THREE.Vector3(1.75, 4.9, 1.75) : new THREE.Vector3(3.3, 2.75, 3.3);
-  p.rod('bark', [0, -0.5, 0], [0.1, tall ? 5 : 3.6, 0.05], 0.2, [0.42, 0.24, 0.3], 6, 0.1);
-  if (!tall && cards > 20) for (let i = 0; i < 5; i++) { const a = i * 1.3; p.rod('bark', [0.05, 2.2 + i * 0.3, 0], [Math.cos(a) * 1.7, 4.4 + i * 0.35, Math.sin(a) * 1.7], 0.07, [0.42, 0.24, 0.3], 4, 0.03); }
+  const p = new Parts(), r = random(20 + kind), tall = kind === 1, shrub = kind === 3, crown = new THREE.Vector3(0, [5.4, 5.6, 6.3, 1.1][kind], 0), size = new THREE.Vector3(...([[3.4, 2.7, 3.2], [1.6, 4.9, 1.7], [2.9, 3.6, 2.6], [1.7, 1.1, 1.5]] as const)[kind]);
+  const many = [6, 5, 7, 3][kind], lobes = Array.from({ length: many }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / many, a = i * 2.4 + r() * 0.9, k = tall ? 0.22 : 0.5; return { at: new THREE.Vector3(Math.cos(a) * k * Math.sqrt(1 - y * y * 0.6), y * (tall ? 0.72 : 0.5), Math.sin(a) * k * Math.sqrt(1 - y * y * 0.6)), k: (tall ? 0.5 : 0.52) * (0.8 + r() * 0.45) }; });
+  if (!shrub) p.rod('bark', [0, -0.5, 0], [0.1, tall ? 5 : 4, 0.05], kind === 2 ? 0.17 : 0.21, [0.86, 0.45, 1.7], 6, 0.09);
+  if (!tall && !shrub && cards > 20) for (const l of lobes) p.rod('bark', [0.05, 2 + r(), 0], [l.at.x * size.x, crown.y + l.at.y * size.y - 0.3, l.at.z * size.z], 0.07, [0.86, 0.45, 1.7], 4, 0.025);
   const list: THREE.BufferGeometry[] = [];
   for (let i = 0; i < cards; i++) {
-    const y = 1 - (2 * (i + 0.5)) / cards, a = i * 2.39996 + r(), k = 0.55 + 0.45 * r(), ring = Math.sqrt(1 - y * y), taper = tall ? mix(1.15, 0.35, y * 0.5 + 0.5) : 1;
-    const at = new THREE.Vector3(Math.cos(a) * ring * k * size.x * taper, y * k * size.y, Math.sin(a) * ring * k * size.z * taper), s = (tall ? 1.7 : 2.5) * (0.8 + r() * 0.5) * (cards < 20 ? 1.6 : 1);
+    const l = lobes[i % lobes.length], y = r() * 1.9 - 0.9, a = r() * 6.28, k = (0.5 + 0.5 * r()) * l.k, ring = Math.sqrt(Math.max(0, 1 - y * y)), taper = tall ? mix(1.2, 0.45, l.at.y * 0.5 + 0.5) : 1;
+    const at = new THREE.Vector3((l.at.x + Math.cos(a) * ring * k) * size.x * taper, (l.at.y + y * k) * size.y, (l.at.z + Math.sin(a) * ring * k) * size.z * taper), s = [2.3, 1.6, 2, 1.15][kind] * (0.75 + r() * 0.5) * (cards < 20 ? 1.7 : 1);
     const g = new THREE.PlaneGeometry(s, s); g.applyMatrix4(place(at.x + crown.x, at.y + crown.y, at.z + crown.z, r() * 3, r() * 6.3, r() * 3));
-    // Shaded as one round crown, darker inside and underneath.
-    const pos = g.attributes.position, n = g.attributes.normal;
-    for (let v = 0; v < 4; v++) { const d = new THREE.Vector3(pos.getX(v) - crown.x, (pos.getY(v) - crown.y) + 0.6, pos.getZ(v) - crown.z).divide(size); const l = d.length(); d.normalize(); n.setXYZ(v, d.x, d.y, d.z); pos.needsUpdate = true; g.userData[v] = l; }
+    // Shaded as a round mass within a round crown, darker inside and underneath.
+    const pos = g.attributes.position, n = g.attributes.normal, d = new THREE.Vector3(), e = new THREE.Vector3();
+    for (let v = 0; v < 4; v++) { d.set(pos.getX(v) - crown.x, pos.getY(v) - crown.y + 0.5, pos.getZ(v) - crown.z).divide(size); e.copy(d).sub(l.at).normalize(); d.normalize().lerp(e, 0.55).normalize(); n.setXYZ(v, d.x, d.y, d.z); }
     list.push(g);
   }
   for (const g of list) p.add('leaf', g, undefined, [1, 1, 1], (x, y, z) => { const d = Math.hypot((x - crown.x) / size.x, (y - crown.y) / size.y, (z - crown.z) / size.z); return clamp(0.22 + 0.62 * d * d, 0.2, 1) * (0.72 + 0.28 * smooth(-1, 1, (y - crown.y) / size.y)); });
   // Trunk and leaves share one draw call: the trunk samples a solid spot of the leaf picture.
-  const g = p.build(), uv = g.bark.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
+  const g = p.build(); if (!g.bark) return { leaf: g.leaf }; const uv = g.bark.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
   return { leaf: mergeGeometries([g.leaf, g.bark])! };
 }
 function tuft() {
   const p = new Parts(), r = random(3);
-  for (let i = 0; i < 11; i++) {
-    const a = r() * 6.28, h = 0.32 + r() * 0.42, w = 0.009 + r() * 0.009, lean = 0.1 + r() * 0.26, x = (r() - 0.5) * 0.36, z = (r() - 0.5) * 0.36, g = new THREE.BufferGeometry();
+  for (let i = 0; i < 8; i++) {
+    const a = r() * 6.28, h = 0.32 + r() * 0.42, w = 0.011 + r() * 0.01, lean = 0.1 + r() * 0.26, x = (r() - 0.5) * 0.36, z = (r() - 0.5) * 0.36, g = new THREE.BufferGeometry();
     const c = Math.cos(a), s = Math.sin(a), P = (o: number, u: number, l: number) => [x + c * o + s * l, u, z + s * o - c * l];
-    g.setAttribute('position', new THREE.Float32BufferAttribute([...P(-w, 0, 0), ...P(w, 0, 0), ...P(w * 0.7, h * 0.55, lean * 0.35), ...P(-w, 0, 0), ...P(w * 0.7, h * 0.55, lean * 0.35), ...P(-w * 0.7, h * 0.55, lean * 0.35), ...P(-w * 0.7, h * 0.55, lean * 0.35), ...P(w * 0.7, h * 0.55, lean * 0.35), ...P(0, h, lean)], 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0.15 * c, 0.97, 0.15 * s]).flat(), 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...P(-w, 0, 0), ...P(w, 0, 0), ...P(w * 0.7, h * 0.55, lean * 0.35), ...P(-w * 0.7, h * 0.55, lean * 0.35), ...P(0, h, lean)], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(5).fill([0.15 * c, 0.97, 0.15 * s]).flat(), 3));
     p.add('grass', g, undefined, [1, 1, 1], (_, y) => 0.35 + 1.25 * y);
   }
   return p.build();
@@ -64,11 +66,11 @@ export function landMaterials() {
     vec2 q = vW.xz / 300.0; vec2 warp = (texture2D(uNoise, q * 2.0).ra - 0.5) * 0.22;
     float a = texture2D(uNoise, q * 3.0 + warp).r, b = texture2D(uNoise, q * 13.0 + warp).a, c = texture2D(uNoise, q * 60.0).r, e = texture2D(uNoise, q * 190.0).g;
     float hillside = smoothstep(2.0, 9.0, vW.y + (a - 0.5) * 9.0);
-    vec3 meadow = mix(vec3(0.05, 0.078, 0.022), vec3(0.165, 0.15, 0.052), smoothstep(0.38, 0.85, a * 0.6 + b * 0.4));
-    float turf = texture2D(uNoise, q * 60.0 + vec2(-0.02, -0.016)).r; meadow *= 0.55 + 0.6 * c + clamp((c - turf) * 1.6, -0.3, 0.6); meadow = mix(meadow, vec3(0.14, 0.108, 0.07) * (0.5 + e), smoothstep(0.66, 0.8, b + (c - 0.5) * 0.3) * 0.7);
+    vec3 meadow = mix(vec3(0.066, 0.098, 0.034), vec3(0.165, 0.165, 0.074), smoothstep(0.38, 0.85, a * 0.6 + b * 0.4));
+    float turf = texture2D(uNoise, q * 60.0 + vec2(0.013, -0.022)).r; meadow *= 0.55 + 0.6 * c + clamp((c - turf) * 1.6, -0.3, 0.6); meadow = mix(meadow, vec3(0.17, 0.145, 0.105) * (0.5 + e), smoothstep(0.66, 0.8, b + (c - 0.5) * 0.3) * 0.7);
     // Forest seen from a distance: crowns catch the light, the gaps between them fall away.
-    vec2 tosun = vec2(-0.0052, -0.0042); float crowns = texture2D(uNoise, q * 23.0 + warp).r * 0.45 + texture2D(uNoise, q * 71.0).a * 0.55; float behind = texture2D(uNoise, (q + tosun * 0.4) * 23.0 + warp).r * 0.45 + texture2D(uNoise, (q + tosun * 0.16) * 71.0).a * 0.55;
-    float lit = clamp(0.5 + (crowns - behind) * 2.6, 0.0, 1.0); vec3 forest = mix(vec3(0.009, 0.017, 0.011), vec3(0.115, 0.12, 0.036), lit * smoothstep(0.25, 0.7, crowns)) * (0.7 + 0.6 * a);
+    vec2 tosun = vec2(0.0034, -0.0058); float crowns = texture2D(uNoise, q * 23.0 + warp).r * 0.45 + texture2D(uNoise, q * 71.0).a * 0.55; float behind = texture2D(uNoise, (q + tosun * 0.4) * 23.0 + warp).r * 0.45 + texture2D(uNoise, (q + tosun * 0.16) * 71.0).a * 0.55;
+    float lit = clamp(0.5 + (crowns - behind) * 2.6, 0.0, 1.0); vec3 forest = mix(vec3(0.018, 0.034, 0.018), vec3(0.082, 0.112, 0.045), lit * smoothstep(0.25, 0.7, crowns)) * (0.7 + 0.6 * a);
     col = mix(meadow, forest, hillside); hgt = (1.0 - hillside) * (c * 0.25 * smoothstep(45.0, 15.0, far) + e * 0.05 * smoothstep(25.0, 6.0, far));`,
   });
   const asphalt = surface(new THREE.MeshStandardMaterial({ roughness: 0.8 }), {
@@ -76,53 +78,54 @@ export function landMaterials() {
     float band(float v, float c, float w, float px) { return smoothstep(w * 0.5 + px, w * 0.5 - px, abs(v - c)); }`, body: /* glsl */ `
     vec2 q = vUv2 / 300.0; float z = vUv2.y, az = abs(z), px = max(fwidth(z), 0.004) * 0.75, px2 = max(fwidth(vUv2.x), 0.004) * 0.75;
     float broad = texture2D(uNoise, q * vec2(9.0, 24.0)).r, fine = texture2D(uNoise, q * 150.0).r, grit = texture2D(uNoise, q * 700.0).g, near = smoothstep(45.0, 6.0, far);
-    col = vec3(0.036, 0.037, 0.041) * (0.72 + 0.56 * broad) * (0.86 + 0.28 * fine); col *= 1.0 + (grit - 0.5) * 0.9 * near;
+    col = vec3(0.09, 0.094, 0.1) * (0.82 + 0.36 * broad) * (0.86 + 0.28 * fine); col *= 1.0 + (grit - 0.5) * 0.9 * near;
     // Two polished wheel tracks in every lane, with a darker oil line between them.
     float lane = mod(az - 2.5, 3.7) - 1.85, inLane = step(2.5, az) * step(az, 9.9); float track = exp(-pow((abs(lane) - 0.98) / 0.34, 2.0)) * inLane;
     col *= 1.0 - 0.17 * track * (0.6 + 0.8 * broad); col *= 1.0 - 0.22 * exp(-lane * lane * 9.0) * inLane * fine;
-    float patch1 = step(0.985, texture2D(uNoise, floor(vUv2 / vec2(10.0, 3.7)) * 0.137).g + 0.31); col *= mix(1.0, 0.72, patch1 * inLane);
+    float patch1 = step(0.985, texture2D(uNoise, floor(vUv2 / vec2(10.0, 3.7)) * 0.137).g + 0.31); col *= mix(1.0, 0.86, patch1 * inLane);
     float crack = texture2D(uNoise, q * vec2(13.0, 21.0) + (fine - 0.5) * 0.012).b * smoothstep(0.52, 0.7, broad) * smoothstep(90.0, 20.0, far); float seam = band(z, 6.2 * sign(z) + 0.16, 0.03, px) * 0.5;
-    col *= 1.0 - 0.7 * max(crack, seam); hgt = (grit * 0.0032 - crack * 0.006) * near + fine * 0.0016 * smoothstep(80.0, 20.0, far);
-    rgh = 0.74 + (fine - 0.5) * 0.24 - track * 0.1;
-    // It has just stopped raining: water lies in the tracks and in shallow dips.
-    float pool = smoothstep(0.42, 0.8, broad * 0.62 + texture2D(uNoise, q * vec2(4.0, 11.0) + 0.37).a * 0.42 + track * 0.13 - fine * 0.08); wet = 0.42 + 0.58 * pool;
+    col *= 1.0 - 0.34 * max(crack, seam); hgt = (grit * 0.0032 - crack * 0.006) * near + fine * 0.0016 * smoothstep(80.0, 20.0, far);
+    rgh = 0.89 + (fine - 0.5) * 0.12 - track * 0.06;
+    // Dry, apart from a few damp patches in shallow dips, and old drips of oil.
+    float pool = smoothstep(0.7, 0.96, broad * 0.6 + texture2D(uNoise, q * vec2(4.0, 11.0) + 0.37).a * 0.44 + track * 0.05 - fine * 0.07); wet = pool;
+    float drip = smoothstep(0.7, 0.86, texture2D(uNoise, q * vec2(38.0, 90.0) + 0.2).a) * exp(-lane * lane * 3.0) * inLane; col *= 1.0 - 0.32 * drip; rgh -= drip * 0.12;
     // Paint, worn where tyres cross it.
     float dash = smoothstep(px2 + 1.5, 1.5 - px2, abs(mod(vUv2.x, 12.0) - 6.0)); dash = mix(dash, 0.25, smoothstep(0.8, 5.0, px2));
     float paint = max(max(band(az, 9.98, 0.17, px), band(az, 2.38, 0.17, px)), band(az, 6.2, 0.14, px) * dash); paint *= smoothstep(0.16, 0.42, fine * 0.6 + grit * 0.5 * near + 0.3 * (1.0 - near) + 0.08);
     float cat = band(az, 6.2, 0.11, px) * smoothstep(px2 + 0.055, 0.055 - px2, abs(mod(vUv2.x, 12.0) - 0.0)); 
-    col = mix(col, vec3(0.62, 0.61, 0.57), paint * 0.92); col = mix(col, vec3(0.13, 0.115, 0.095) * (0.6 + 0.8 * grit), smoothstep(11.9, 12.6, az + (fine - 0.5) * 0.9));
-    float on = 1.0 - smoothstep(11.6, 12.4, az); col *= mix(1.0, 0.62, wet * on * (1.0 - paint * 0.6)); rgh = mix(rgh, mix(0.42, 0.19, pool), wet * on); hgt *= 1.0 - pool * on;`,
+    col = mix(col, vec3(0.56, 0.555, 0.53) * (0.8 + 0.3 * fine), paint * 0.86); col = mix(col, vec3(0.2, 0.185, 0.16) * (0.6 + 0.8 * grit), smoothstep(11.9, 12.6, az + (fine - 0.5) * 0.9));
+    float on = 1.0 - smoothstep(11.6, 12.4, az); col *= mix(1.0, 0.62, wet * on * (1.0 - paint * 0.6)); rgh = mix(rgh, 0.32, wet * on); hgt *= 1.0 - pool * on;`,
   });
   const leafMap = leafTexture();
   const glow = `float back = pow(max(dot(normalize(-vViewPosition), normalize((viewMatrix * vec4(SUN_DIR, 0.0)).xyz)), 0.0), 3.0);`.replace('SUN_DIR', `vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)})`);
   const leaf = surface(new THREE.MeshStandardMaterial({ map: leafMap, alphaTest: 0.42, vertexColors: true, roughness: 0.78, side: THREE.DoubleSide }), {
     key: 'leaf', foliage: true, vertex: 'transformed.xz += sin(uTime * vec2(1.1, 1.4) + origin.xz * 0.2 + position.y * 0.6) * 0.035 * position.y * 0.4;',
-    body: `${glow} col *= vec3(0.36, 0.4, 0.2); emi = col * vec3(1.0, 0.62, 0.2) * back * 1.6;`,
+    body: `${glow} col *= vec3(0.4, 0.5, 0.3); emi = col * vec3(0.9, 0.85, 0.35) * back * 0.5;`,
   });
   const grass = surface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), {
-    key: 'grass', foliage: true, vertex: 'transformed.xz += (sin(uTime * 2.1 + origin.x * 0.35 + origin.z * 0.5) * 0.6 + 0.4) * vec2(0.16, 0.09) * position.y * position.y * 2.2;', body: `${glow} emi = col * vec3(1.0, 0.7, 0.25) * back * 0.9;`,
+    key: 'grass', foliage: true, vertex: 'transformed.xz += (sin(uTime * 2.1 + origin.x * 0.35 + origin.z * 0.5) * 0.6 + 0.4) * vec2(0.16, 0.09) * position.y * position.y * 2.2;', body: `${glow} emi = col * vec3(1.0, 0.85, 0.4) * back * 0.35;`,
   });
-  const steel = surface(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.42, side: THREE.DoubleSide }), { key: 'steel', body: `float f = texture2D(uNoise, vW.xy * vec2(0.11, 0.7)).r, g = texture2D(uNoise, vW.xy * 1.3).g; col *= 0.7 + 0.5 * f; col = mix(col, vec3(0.13, 0.06, 0.03), smoothstep(0.76, 0.95, g * 0.5 + f * 0.5) * 0.6); rgh += (g - 0.4) * 0.35;` });
-  const lamp = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const steel = surface(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.42, side: THREE.DoubleSide }), { key: 'steel', body: `float f = texture2D(uNoise, vW.xy * vec2(0.11, 0.7)).r, g = texture2D(uNoise, vW.xy * 1.3).g; col *= 0.7 + 0.5 * f; col = mix(col, vec3(0.13, 0.06, 0.03), smoothstep(0.84, 0.97, g * 0.5 + f * 0.5) * 0.35); rgh += (g - 0.4) * 0.14;` });
+  const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x595959 });   // street lamps are off by day
   return { land, asphalt, leaf, grass, steel, lamp };
 }
 
 export class Land {
-  group = new THREE.Group(); private pieces: { x: number; near: THREE.Object3D[]; far: THREE.Object3D[]; grass: THREE.Object3D[] }[] = []; private ridges = new THREE.Group(); private banks: THREE.Mesh[] = [];
+  group = new THREE.Group(); private pieces: { x: number; near: THREE.Object3D[]; far: THREE.Object3D[]; grass: THREE.Object3D[] }[] = []; private ridges = new THREE.Group();
   constructor(private mats: ReturnType<typeof landMaterials>, tier: number) {
-    const trees = [tree(0, tier ? 38 : 26), tree(1, tier ? 32 : 22)], low = [tree(0, 11), tree(1, 9)], blade = tuft();
+    const trees = [tree(0, tier ? 42 : 28), tree(1, tier ? 32 : 22), tree(2, tier ? 42 : 28), tree(3, 12)], low = [tree(0, 12), tree(1, 9), tree(2, 12), tree(3, 4)], blade = tuft();
     const open = this.piece(0, 1), straight = this.piece(1500, 2);
     const plants = (x0: number, seed: number) => {
-      const r = random(seed), kinds: THREE.Matrix4[][] = [[], []], tint: RGB[][] = [[], []], grass: THREE.Matrix4[] = [], gt: RGB[] = [];
-      for (let i = 0; i < 2600 && kinds[0].length + kinds[1].length < 330; i++) {
-        const x = r() * PERIOD, q = (r() < 0.5 ? -1 : 1) * (27 + Math.pow(r(), 1.7) * 230), wx = x0 + x, z = q + bend(wx), k = r() < 0.36 ? 1 : 0;
+      const r = random(seed), kinds: THREE.Matrix4[][] = [[], [], [], []], tint: RGB[][] = [[], [], [], []], grass: THREE.Matrix4[] = [], gt: RGB[] = [];
+      for (let i = 0; i < 2600 && kinds.reduce((n, k) => n + k.length, 0) < 380; i++) {
+        const x = r() * PERIOD, q = (r() < 0.5 ? -1 : 1) * (27 + Math.pow(r(), 1.7) * 230), wx = x0 + x, z = q + bend(wx), pick = r(), k = pick < 0.34 ? 0 : pick < 0.5 ? 1 : pick < 0.78 ? 2 : 3;
         if (level(wx, z) > 0.02 || Math.abs(q + 78) < 9) continue;
         if (Math.sin((x / PERIOD) * Math.PI * 6 + q * 0.05) + r() * 1.5 < 0.35) continue;   // they grow in groups
-        const s = 0.75 + r() * 0.75 + smooth(60, 200, Math.abs(q)) * 0.5; kinds[k].push(place(x, ground(wx, z) - 0.1, z, 0, r() * 6.28, 0, [s, s * (0.85 + r() * 0.35), s])); tint[k].push([0.8 + r() * 0.55, 0.85 + r() * 0.3, 0.7 + r() * 0.4]);
+        const s = 0.75 + r() * 0.75 + smooth(60, 200, Math.abs(q)) * 0.5; kinds[k].push(place(x, ground(wx, z) - 0.1, z, (r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12, [s, s * (0.85 + r() * 0.35), s])); { const w = r(), b = 0.72 + r() * 0.4; tint[k].push([b * mix(0.8, 1.3, w * w), b * mix(0.95, 1.08, w), b * mix(1, 0.72, w)]); };
       }
-      for (let i = 0; i < [1100, 2500, 4200][tier]; i++) {
+      for (let i = 0; i < [1100, 2300, 4200][tier]; i++) {
         const x = r() * PERIOD, s = r() < 0.5 ? -1 : 1, q = s * (13.1 + Math.pow(r(), 1.8) * 19), wx = x0 + x, z = q + bend(wx); if (level(wx, z) > 0.02 && z > 15) continue;
-        const k = 0.65 + r() * 0.95; grass.push(place(x, ground(wx, z) - 0.03, z, 0, r() * 6.28, 0, [k * 1.25, k, k * 1.25])); const d = r(); gt.push([mix(0.13, 0.36, d), mix(0.15, 0.27, d), mix(0.045, 0.1, d)]);
+        const k = 0.65 + r() * 0.95; grass.push(place(x, ground(wx, z) - 0.03, z, 0, r() * 6.28, 0, [k * 1.25, k, k * 1.25])); const d = r(); gt.push([mix(0.1, 0.27, d), mix(0.15, 0.25, d), mix(0.05, 0.12, d)]);
       }
       return { kinds, tint, grass, gt };
     };
@@ -145,9 +148,9 @@ export class Land {
     const zs = [...lines.slice(1).reverse().map((z) => -z), ...lines];
     const land = skin(48, zs.length - 1, (u, v) => { const x = u * P, z = zs[Math.round(v * (zs.length - 1))] + bend(x0 + x); return [x, ground(x0 + x, z), z]; });
     land.index!.array.reverse(); land.computeVertexNormals();
-    const a = new THREE.Mesh(land, mats.land); a.receiveShadow = true; a.name = 'land'; g.add(a);
+    const a = new THREE.Mesh(land, mats.land); a.receiveShadow = true; a.name = 'land'; a.renderOrder = 5; g.add(a);   // the ground is drawn after what stands on it, so hidden ground costs nothing
     const road = skin(60, 8, (u, v) => { const x = u * P; return [x, 0, mix(-12.8, 12.8, v) + bend(x0 + x)]; }, (u, v) => [u * P, mix(-12.8, 12.8, v)]); road.index!.array.reverse(); road.computeVertexNormals();
-    const b = new THREE.Mesh(road, mats.asphalt); b.receiveShadow = true; b.name = 'road'; g.add(b);
+    const b = new THREE.Mesh(road, mats.asphalt); b.receiveShadow = true; b.name = 'road'; b.renderOrder = 4; g.add(b);
 
     const p = new Parts(), r = random(seed + 70), GAL: RGB = [0.5, 0.52, 0.55];
     // W-beam guardrail: pressed profile, posts, spacer blocks and reflectors.
@@ -180,31 +183,20 @@ export class Land {
     for (const [k, geo] of Object.entries(p.build())) { const m = new THREE.Mesh(geo, (mats as unknown as Record<string, THREE.Material>)[k]); m.castShadow = k === 'steel'; m.receiveShadow = true; g.add(m); }
     return g;
   }
-  /** Distant ranges and banks of mist. They travel with the camera, as anything kilometres away seems to. */
+  /** Distant ranges. They travel with the camera, as anything kilometres away seems to. */
   private sky() {
-    const mat = surface(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'ridge', body: `float a = texture2D(uNoise, vUv2 * vec2(34.0, 3.0)).r, a2 = texture2D(uNoise, vUv2 * vec2(34.0, 3.0) + 0.02).r, b = texture2D(uNoise, vUv2 * vec2(130.0, 9.0)).a; col = mix(vec3(0.008, 0.016, 0.011), vec3(0.075, 0.084, 0.032), clamp(0.4 + (a - a2) * 3.0, 0.0, 1.0) * (0.6 + 0.6 * b));` });
+    const mat = surface(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'ridge', body: `float a = texture2D(uNoise, vUv2 * vec2(34.0, 3.0)).r, a2 = texture2D(uNoise, vUv2 * vec2(34.0, 3.0) + 0.02).r, b = texture2D(uNoise, vUv2 * vec2(130.0, 9.0)).a; col = mix(vec3(0.02, 0.034, 0.024), vec3(0.09, 0.112, 0.058), clamp(0.4 + (a - a2) * 3.0, 0.0, 1.0) * (0.6 + 0.6 * b));` });
     ([[1250, 150, 3], [1900, 270, 8], [2900, 520, 15]] as const).forEach(([R, H, s]) => {
       const g = skin(220, 7, (u, v) => {
         const a = u * Math.PI * 2, n = 0.5 + 0.24 * Math.sin(a * 5 + s) + 0.17 * Math.sin(a * 11 + s * 2.1) + 0.09 * Math.sin(a * 23 + s * 3.3) + 0.05 * Math.sin(a * 47 + s) + 0.03 * Math.sin(a * 91 + s * 5);
         const valley = mix(0.3, 1, smooth(0.1, 0.65, Math.abs(Math.sin(a)))); return [Math.cos(a) * (R + v * R * 0.16), -20 + H * n * valley * Math.sin(v * 1.6), Math.sin(a) * (R + v * R * 0.16)];
       });
-      const m = new THREE.Mesh(g, mat); mat.side = THREE.DoubleSide; m.frustumCulled = false; this.ridges.add(m);
+      const m = new THREE.Mesh(g, mat); mat.side = THREE.DoubleSide; m.frustumCulled = false; m.renderOrder = 6; this.ridges.add(m);
     });
-    const mist = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...uniforms, uSeed: { value: 0 } },
-      vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.0); }',
-      fragmentShader: `varying vec2 vU; varying vec3 vP; uniform sampler2D uNoise; uniform float uTime; ${AIR}
-        void main(){ vec2 q = vU * vec2(1.6, 0.42) + vP.z * 0.001; float n = texture2D(uNoise, q + vec2(uTime * 0.0016, 0.0)).r * 0.6 + texture2D(uNoise, q * 2.7 - vec2(uTime * 0.0027, 0.0)).a * 0.4;
-        float e = smoothstep(0.0, 0.25, vU.x) * smoothstep(1.0, 0.75, vU.x) * smoothstep(0.0, 0.18, vU.y) * smoothstep(1.0, 0.25, vU.y); vec3 d = normalize(vP - cameraPosition);
-        float near = smoothstep(60.0, 220.0, length(vP - cameraPosition)); gl_FragColor = vec4(airColor(normalize(vec3(d.x, 0.02, d.z))) * 1.12 + 0.02, smoothstep(0.4, 0.8, n) * e * 0.62 * near); }`,
-    });
-    const r = random(44);
-    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(420 + r() * 260, 46 + r() * 26), mist); const s = i % 2 ? 1 : -1; m.position.set((i - 4) * 210, 24 + r() * 16, s * (250 + r() * 160)); m.userData = { x: m.position.x, z: m.position.z }; m.rotation.y = (r() - 0.5) * 0.5; m.renderOrder = 5; this.banks.push(m); this.ridges.add(m); }
     this.group.add(this.ridges);
   }
-  update(cam: THREE.Vector3, showSite: boolean) {
+  update(cam: THREE.Vector3) {
     this.ridges.position.x = cam.x;
     this.pieces.forEach((p) => { const d = Math.max(0, Math.abs(cam.x - p.x) - PERIOD / 2), close = d < (cam.y > 14 ? 60 : 130); p.near.forEach((o) => { o.visible = close; }); p.far.forEach((o) => { o.visible = !close; }); p.grass.forEach((o) => { o.visible = d < 40 && cam.y < 15; }); });
-    this.banks.forEach((b) => { b.visible = !(showSite && b.position.z > 0 && Math.abs(b.position.x + cam.x - 1170) < 420); });
   }
 }
